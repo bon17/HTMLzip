@@ -15,7 +15,7 @@
 
 | 폴더 | 내용 | 상태 |
 |---|---|---|
-| [decks/2026-11-11-vibe-coding-teacher-training.html](decks/2026-11-11-vibe-coding-teacher-training.html) | 교사 연수 “바이브코딩 첫걸음: 말로 만드는 수업 도구” | 엔진 v2.3 고정 |
+| [decks/2026-11-11-vibe-coding-teacher-training.html](decks/2026-11-11-vibe-coding-teacher-training.html) | 교사 연수 “바이브코딩 첫걸음: 말로 만드는 수업 도구” (PART 3에 새 기능 소개) | 최신 엔진 |
 | [decks/2026-12-24-ai-prompt-class/](decks/2026-12-24-ai-prompt-class/index.html) | 중2 프롬프트 특강 “AI 잘 쓰면, 나도 잘 된다!” (영상 때문에 폴더형) | 도입부 17장 완성 · 엔진 v3.3 · 챕터·채팅·자동완성·잠금 카드 위젯, 뽑기 목록 · 그림 모두 넣음, 영상은 `assets/`에 따로 |
 | [decks/2026-11-18-asia-nation-states.html](decks/2026-11-18-asia-nation-states.html) | 중2 역사① Ⅴ-03 “아시아의 국민 국가 건설 운동”(교과서 164~169쪽, 45분) · 동아화보(東亞畫報) 풍자 화보 디자인: 원색 석판·장식 테두리, 동양은 먹·서양은 원색 활자로 대비, 아래 두 줄 연표 눈금자, 파트마다 화보 표지(제○호) · 글꼴 학교안심 투호·학교안심 바른바탕(+큰 한자만 Zen Antique) | 60장 완성 · 엔진 v3.3 · 지도 7장 다시 그림, 외신 단신 6곳(같은 때 다른 나라), 잠금 카드 위젯, 퀴즈 5·뒤집기·가리개·그림 위 점 · 그림 자리 32곳(교과서 27·보충 5)은 자리표시(저작권 때문에 저장소에는 그림 없음, 선생님이 그림 넣기 창(`I`)으로 넣거나, 따로 받은 선생님 컴퓨터용 파일을 씀) · 메뉴에 점검 숨김 · 선생님 강의용은 [decks/2026-11-18-asia-nation-states-teacher.html](decks/2026-11-18-asia-nation-states-teacher.html)(힌트 배지 끔, 그림 위 점 숨김, 가리개 모두 열기) |
 
@@ -75,7 +75,7 @@ wip/                    원칙이 생기기 전의 작업본 (옮기는 중)
 node tools/sync-engine.mjs
 ```
 
-이때 기능 파일(`kits/slide-engine.html`)과 키트 안내 파일 속 기능 파일 사본도 함께 갱신됩니다. 덱이 최신 엔진인지 확인만 하려면 `--check`를 붙입니다. 엔진 구역에 `data-engine-lock`을 붙인 덱은 지금 엔진 그대로 두고 건너뜁니다(시범 덱 2개와 교사 연수 덱은 v2.3으로 고정).
+이때 기능 파일(`kits/slide-engine.html`)과 키트 안내 파일 속 기능 파일 사본도 함께 갱신됩니다. 덱이 최신 엔진인지 확인만 하려면 `--check`를 붙입니다. 엔진 구역에 `data-engine-lock`을 붙인 덱은 지금 엔진 그대로 두고 건너뜁니다(시범 덱 2개는 v2.3으로 고정).
 
 ```bash
 node tools/sync-engine.mjs --check
