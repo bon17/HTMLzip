@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style id="hz-engine-style">
-/* ===== ENGINE v2.3 ===== */
+/* ===== ENGINE v3.6 ===== */
 /* HTMLzip 슬라이드 엔진 스타일
    - 필통·메뉴·필기·편집 UI와 모션 동작에 필요한 최소 스타일만 담는다.
    - 슬라이드의 외형(글자·색·배경)은 덱 디자인이 정한다.
@@ -95,7 +95,7 @@ html.hz-m-off [data-interact="flip"] > * { transition: none; }
 .hz-cover {
   position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
   background: var(--cover-bg, var(--accent, #3b6cf6)); color: var(--cover-fg, #fff);
-  font-size: 40px; font-weight: 700; border-radius: inherit; cursor: pointer;
+  font-size: var(--cover-size, 40px); font-weight: 700; border-radius: inherit; cursor: pointer; text-align: center; padding: 0 24px;
 }
 [data-option] { cursor: pointer; }
 .hz-correct { outline: 6px solid #22c55e; outline-offset: 6px; }
@@ -120,6 +120,18 @@ html.hz-m-off [data-interact="flip"] > * { transition: none; }
   background: #111; color: #fff; font-size: 28px; font-weight: 700; line-height: 1.2; pointer-events: none;
   animation: hz-bob 1.6s ease-in-out infinite;
 }
+[data-spot] { transition: opacity .35s, scale .35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.hz-spots-hidden [data-spot] { opacity: 0; scale: .2; pointer-events: none; }
+.hz-spots-hidden { cursor: pointer; }
+.hz-spot-zoom {
+  position: absolute; right: 12px; bottom: 12px; z-index: 3; width: 64px; height: 64px; border-radius: 50%;
+  border: 3px solid #fff; background: rgba(17, 17, 17, .72); color: #fff; font: 700 34px/1 system-ui, sans-serif;
+  display: grid; place-items: center; cursor: zoom-in; padding: 0;
+}
+.hz-spot-zoom::before { content: ""; position: absolute; inset: -18px; }
+.hz-zoomed .hz-spot-zoom { display: none; }
+@media print { .hz-spot-zoom { display: none; } }
+@media print { .hz-spots-hidden [data-spot] { opacity: 1; scale: 1; } }
 html.hz-m-off [data-spot], html.hz-m-calm [data-spot],
 html.hz-m-off .hz-hint, html.hz-m-calm .hz-hint, html.hz-m-off .hz-caret { animation: none; }
 
@@ -217,6 +229,64 @@ html.hz-m-off .hz-hint, html.hz-m-calm .hz-hint, html.hz-m-off .hz-caret { anima
 .hz-ch-plus > i { background: linear-gradient(currentColor, currentColor) center / 100% 24% no-repeat, linear-gradient(currentColor, currentColor) center / 24% 100% no-repeat; }
 .hz-ch-bit { width: 22px; height: 12px; border-radius: 3px; }
 
+/* autocomplete: 휴대폰 키보드 추천 단어 모형. 입력창·추천 단어·키보드는 엔진이 붙인다(hz-ac- 접두사, 저장할 때 빠짐) */
+:where([data-widget="autocomplete"]) {
+  display: flex; flex-direction: column; gap: 20px; padding: 28px; overflow: hidden; border-radius: 36px;
+  background: var(--surface, #fff); color: var(--fg, #111);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg, #111) 12%, transparent), 0 .5em 1.4em rgba(0, 0, 0, .12);
+}
+:where(.hz-ac-field) {
+  flex: none; min-height: 150px; padding: 18px 24px; border-radius: 20px; font-size: 46px; font-weight: 700; line-height: 1.35;
+  background: color-mix(in srgb, var(--fg, #111) 4%, var(--surface, #fff)); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fg, #111) 10%, transparent);
+}
+:where(.hz-ac-caret) { display: inline-block; width: 4px; height: 1em; margin-left: 4px; vertical-align: -.12em; background: var(--accent, #3b6cf6); animation: hz-blink 1s steps(1) infinite; }
+:where(.hz-ac-sugg) { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 18px; overflow: hidden; background: color-mix(in srgb, var(--fg, #111) 8%, var(--surface, #fff)); }
+:where(.hz-ac-sugg) > span {
+  min-height: 84px; display: flex; align-items: center; justify-content: center; padding: 10px; text-align: center;
+  font-size: 36px; font-weight: 700; color: color-mix(in srgb, var(--fg, #111) 78%, var(--surface, #fff));
+  border-right: 2px solid color-mix(in srgb, var(--fg, #111) 10%, transparent); transition: background .15s, color .15s;
+}
+:where(.hz-ac-sugg) > span:last-child { border-right: 0; }
+:where(.hz-ac-sugg) > span:nth-child(2) { color: var(--fg, #111); font-weight: 800; }
+:where(.hz-ac-sugg) > span.hz-ac-pick { background: var(--accent-2, #ffd34d); color: var(--fg, #111); }
+:where(.hz-ac-kb) { flex: none; display: flex; flex-direction: column; gap: 10px; }
+:where(.hz-ac-kb) > div { display: flex; justify-content: center; gap: 10px; }
+:where(.hz-ac-kb) span {
+  width: 64px; height: 58px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700;
+  background: color-mix(in srgb, var(--fg, #111) 5%, var(--surface, #fff)); color: color-mix(in srgb, var(--fg, #111) 70%, var(--surface, #fff));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fg, #111) 10%, transparent);
+}
+html.hz-m-off .hz-ac-caret { animation: none; }
+
+/* unlock: 잠금 카드 묶음. 단계 없는 카드는 늘 잠겨 있고(data-open이면 열림), 단계 카드는 그 단계 전까지 hz-locked */
+:where([data-widget="unlock"]) { display: flex; gap: 22px; }
+:where([data-widget="unlock"]) > :where([data-card]) { position: relative; transition: filter .35s, opacity .35s; }
+:where([data-widget="unlock"]) > :where([data-card]:not([data-open]):not([data-step]), [data-card].hz-locked) { filter: grayscale(1); opacity: .62; }
+:where([data-widget="unlock"]) > :where([data-card])::after, :where(.hz-ul-fly) {
+  content: ""; position: absolute; right: 12px; top: 12px; z-index: 2; width: 58px; height: 58px; border-radius: 50%; pointer-events: none;
+  background: var(--fg, #111) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2'/%3E%3Cpath d='M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3'/%3E%3C/svg%3E") center / 52% no-repeat;
+  box-shadow: 0 0 0 4px var(--bg, #fff); display: none;
+}
+:where([data-widget="unlock"]) > :where([data-card]:not([data-open]):not([data-step]), [data-card].hz-locked)::after, :where(.hz-ul-fly) { display: block; }
+:where(.hz-ul-burst) {
+  position: absolute; left: -30%; top: -30%; width: 160%; height: 160%; border-radius: 50%; pointer-events: none; z-index: 3;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-2, #ffd34d) 85%, #fff) 0 22%, color-mix(in srgb, var(--accent-2, #ffd34d) 35%, transparent) 40%, transparent 66%);
+}
+
+.hz-wi { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -.14em; }
+
+/* 그림 자리 (§6.3): 넣은 사진이 찌그러지지 않게 (특이도 0, 덱 디자인에서 바꿀 수 있다) */
+:where(img[data-placeholder]) { object-fit: cover; }
+
+/* 영상 파일이 없을 때 (§6.3) */
+.hz-video-missing {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 30px; text-align: center; border-radius: inherit; box-sizing: border-box;
+  background: #1b2033; color: #fff; border: 4px dashed rgba(255, 255, 255, .45); font-size: 44px; font-weight: 800; line-height: 1.3;
+}
+.hz-video-missing .hz-wi { width: 110px; height: 110px; stroke-width: 1.6; }
+.hz-video-missing small { font-size: 30px; font-weight: 700; color: #d6dcf0; }
+
 /* ---------- 엔진 UI 공통: 종이 패널 ---------- */
 #hz-ui {
   --hz-font: Pretendard, "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
@@ -227,7 +297,7 @@ html.hz-m-off .hz-hint, html.hz-m-calm .hz-hint, html.hz-m-off .hz-caret { anima
   font-family: var(--hz-font); color: var(--hz-ink);
 }
 #hz-ui *, #hz-ui *::before, #hz-ui *::after { box-sizing: border-box; }
-#hz-ui button { font-family: inherit; color: inherit; }
+:where(#hz-ui) button { font-family: inherit; color: inherit; } /* 버튼 클래스의 글자색이 이기도록 구체도 0 */
 #hz-ui svg.hz-i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .hz-paper { background: var(--hz-paper); color: var(--hz-ink); box-shadow: var(--hz-shadow); border: 1px solid var(--hz-line); }
 
@@ -435,6 +505,54 @@ html.hz-full.hz-reveal.hz-boarding .hz-boardbar.hz-chrome { display: flex !impor
 .hz-toast.hz-show { opacity: 1; transform: translate(-50%, 0); }
 html.hz-editing .hz-toast { top: 76px; }
 
+/* 그림 넣기 창 (§6.3) */
+.hz-phbar {
+  position: fixed; z-index: 1050; left: 50%; bottom: 22px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 7px 7px 7px 18px; border-radius: 99px;
+  background: var(--hz-paper); color: var(--hz-ink); border: 2px solid var(--hz-ink); box-shadow: var(--hz-shadow);
+  font-size: 14px; font-weight: 800; transition: opacity .2s, transform .2s;
+}
+.hz-phbar.hz-show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.hz-phbar .hz-b { height: 36px; border-radius: 99px; }
+.hz-phbar .hz-x { width: 36px; height: 36px; border-radius: 50%; color: var(--hz-ink); }
+.hz-modal.hz-ph-modal { width: min(900px, 100%); display: flex; flex-direction: column; overflow: hidden; }
+.hz-ph-sum { font-weight: 700; }
+.hz-ph-list { display: grid; gap: 10px; flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 4px; overscroll-behavior: contain; }
+.hz-ph-row {
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start;
+  padding: 12px; border: 1px solid var(--hz-line); border-radius: 16px; background: var(--hz-paper);
+}
+.hz-ph-row.hz-done { background: var(--hz-paper-2); }
+.hz-ph-drop {
+  appearance: none; width: 190px; height: 128px; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 8px;
+  border: 2px dashed #7d849c; border-radius: 12px; background: var(--hz-paper-2); color: var(--hz-sub);
+  font-size: 12.5px; font-weight: 800; line-height: 1.35; text-align: center; cursor: pointer; overflow: hidden;
+}
+.hz-ph-drop .hz-i { width: 30px; height: 30px; }
+.hz-ph-drop:hover, .hz-ph-drop.hz-over { border-color: var(--hz-accent); background: color-mix(in srgb, var(--hz-accent) 14%, var(--hz-paper)); color: var(--hz-ink); }
+.hz-ph-drop.hz-filled { padding: 0; border-style: solid; border-color: var(--hz-line); }
+.hz-ph-drop.hz-filled img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hz-ph-drop.hz-busy { opacity: .5; pointer-events: none; }
+.hz-modal .hz-ph-info p { margin: 0 0 6px; }
+.hz-modal .hz-ph-where { font: 700 12.5px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--hz-sub); }
+.hz-modal .hz-ph-desc { font-size: 15px; font-weight: 800; line-height: 1.45; }
+.hz-modal .hz-ph-terms { font-size: 13.5px; color: var(--hz-sub); }
+.hz-ph-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.hz-ph-links a {
+  font-size: 13px; font-weight: 800; color: var(--hz-ink); text-decoration: none; padding: 6px 12px;
+  border-radius: 99px; border: 1px solid var(--hz-line); background: var(--hz-paper-2);
+}
+.hz-ph-links a:hover { background: var(--hz-paper-3); }
+.hz-ph-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.hz-ph-acts .hz-b { height: 34px; padding: 0 14px; font-size: 13px; background: var(--hz-paper); border: 1px solid var(--hz-line); }
+.hz-ph-acts .hz-b:hover { background: var(--hz-paper-3); }
+.hz-modal .hz-ph-note { margin: 14px 0 0; font-size: 13px; color: var(--hz-sub); }
+@media (max-width: 640px) {
+  .hz-ph-row { grid-template-columns: minmax(0, 1fr); }
+  .hz-ph-drop { width: 100%; }
+  .hz-phbar { font-size: 13px; }
+}
+
 .hz-timer {
   position: fixed; z-index: 32; top: 16px; right: 16px; display: none; align-items: center; gap: 2px;
   padding: 5px 6px 5px 16px; border-radius: 99px; background: var(--hz-paper); border: 2px solid var(--hz-ink); box-shadow: var(--hz-shadow);
@@ -500,7 +618,7 @@ html.hz-presenter .hz-presenter-col { display: flex; }
 /* ---------- 편집 모드 ---------- */
 html.hz-editing .hz-case, html.hz-editing .hz-case-mini, html.hz-editing .hz-menu-btn,
 html.hz-editing .hz-presenter-col { display: none !important; }
-html.hz-editing #deck > .slide > :not(.notes) {
+html.hz-editing #deck > .slide > :not(.notes, [data-hz-runtime]) {
   outline: calc(1.5px * var(--hz-inv, 1)) dashed color-mix(in srgb, var(--accent, #3b6cf6) 55%, transparent);
   cursor: move;
 }
@@ -584,6 +702,75 @@ html.hz-previewing .hz-sel-layer { display: none; }
 /* 축하 효과 */
 .hz-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 900; pointer-events: none; }
 
+/* 화면 가리기 */
+.hz-blank { position: fixed; inset: 0; z-index: 980; display: none; cursor: pointer; }
+.hz-blank.hz-show { display: block; animation: hz-fade-in .25s ease-out; }
+.hz-blank.hz-black { background: #000; }
+.hz-blank.hz-white { background: #fff; }
+html.hz-blanked .hz-chrome { visibility: hidden; }
+
+/* 랜덤 뽑기 */
+.hz-modal.hz-wide { width: min(1040px, 100%); }
+.hz-pk { display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px; }
+.hz-pk-main, .hz-pk-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.hz-pk-disp {
+  min-height: 230px; padding: 20px; border-radius: 22px; display: flex; align-items: center; justify-content: center; text-align: center;
+  background: var(--hz-paper-2); font-size: clamp(40px, 6vw, 76px); font-weight: 900; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere;
+}
+.hz-pk-disp.hz-win { background: var(--hz-accent); color: var(--hz-on-accent); box-shadow: 0 10px 30px color-mix(in srgb, var(--hz-accent) 40%, transparent); }
+.hz-b.hz-pk-go { height: 58px; justify-content: center; font-size: 20px; border-radius: 16px; }
+.hz-b.hz-pk-go:disabled { opacity: .55; cursor: default; }
+.hz-pk-go svg.hz-i { width: 26px; height: 26px; }
+.hz-pk-hh { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--hz-sub); margin-top: 4px; }
+.hz-pk-hh b { color: var(--hz-ink); font-size: 14px; }
+.hz-pk-hist, .hz-pk-sets { display: flex; flex-wrap: wrap; gap: 6px; }
+.hz-pk-sets { margin-top: 8px; }
+.hz-pk-none { color: var(--hz-sub); font-size: 13px; }
+.hz-chip {
+  appearance: none; border: 1px solid var(--hz-line); background: var(--hz-paper); color: var(--hz-ink); cursor: pointer;
+  min-height: 40px; padding: 0 14px; border-radius: 99px; font: 800 14px/1 var(--hz-font); display: inline-flex; align-items: center;
+}
+.hz-chip.hz-sel { background: var(--hz-ink); color: #fff; border-color: var(--hz-ink); }
+.hz-chip.hz-chip-s { min-height: 30px; padding: 0 11px; font-size: 13px; cursor: default; background: var(--hz-paper-2); border: 0; }
+.hz-pk-ta {
+  width: 100%; min-height: 190px; flex: 1; resize: vertical; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--hz-line);
+  background: #fff; color: var(--hz-ink); font: 15px/1.55 var(--hz-font);
+}
+.hz-pk-opt { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.hz-pk-opt input { width: 20px; height: 20px; accent-color: var(--hz-accent); }
+.hz-pk-tip { margin: 0 !important; color: var(--hz-sub); font-size: 12.5px; }
+.hz-pk-count { font-size: 12px; }
+.hz-modal ol.hz-steps { margin: 0 0 6px; padding-left: 1.4em; line-height: 1.8; }
+@media (max-width: 760px) { .hz-pk { grid-template-columns: 1fr; } .hz-pk-disp { min-height: 150px; } }
+
+/* 발표자 창 (같은 파일을 ?hz-presenter로 연 두 번째 창) */
+html.hz-pw #deck, html.hz-pw #hz-ui { display: none !important; }
+html.hz-pw, html.hz-pw body { background: #e9e4d8; }
+#hz-pw {
+  --hz-font: Pretendard, "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --hz-paper: #fffdf8; --hz-paper-2: #f3efe5; --hz-paper-3: #e8e2d4; --hz-ink: #1f2a44; --hz-sub: #5b6482; --hz-line: rgba(31, 42, 68, .14);
+  --hz-accent: var(--accent, #3b6cf6); --hz-on-accent: var(--accent-ink, #fff);
+  position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px; box-sizing: border-box;
+  font-family: var(--hz-font); color: var(--hz-ink);
+}
+#hz-pw *, #hz-pw *::before, #hz-pw *::after { box-sizing: border-box; }
+#hz-pw svg.hz-i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.hz-pw-top { flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 20px; background: var(--hz-paper); box-shadow: 0 6px 20px rgba(12, 18, 34, .12); }
+.hz-pw-top .hz-grow { flex: 1; }
+.hz-pw-cell { display: flex; align-items: baseline; gap: 8px; padding: 0 12px; border-right: 1px solid var(--hz-line); }
+.hz-pw-cell small { font-size: 12px; font-weight: 800; color: var(--hz-sub); }
+.hz-pw-big { font: 800 26px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .02em; }
+.hz-b.hz-pw-nav { height: 52px; padding: 0 22px; font-size: 17px; }
+.hz-pw-status { display: none; padding: 10px 16px; border-radius: 14px; background: #fff3d6; color: #6b4a00; font-weight: 800; }
+.hz-pw-status.hz-show { display: block; }
+.hz-pw-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; }
+.hz-pw-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 22px; background: var(--hz-paper); box-shadow: 0 6px 20px rgba(12, 18, 34, .12); }
+.hz-pw-lbl { font-size: 14px; font-weight: 800; color: var(--hz-sub); }
+.hz-pw-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; outline: 1px solid var(--hz-line); background: #fff; flex: none; }
+.hz-pw-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--hz-sub); font-weight: 800; font-size: 20px; }
+.hz-pw-notes { flex: 1; min-height: 80px; overflow: auto; font-size: 22px; line-height: 1.6; white-space: pre-wrap; padding: 4px 2px; }
+@media (max-width: 900px) { .hz-pw-body { grid-template-columns: 1fr; overflow: auto; } }
+
 /* ---------- 키프레임 ---------- */
 @keyframes hz-blink { 50% { opacity: 0; } }
 @keyframes hz-ping {
@@ -596,6 +783,18 @@ html.hz-previewing .hz-sel-layer { display: none; }
 @keyframes hz-flash { 0%, 50%, 100% { outline: 0 solid transparent; } 25%, 75% { outline: calc(6px * var(--hz-inv, 1)) solid #facc15; } }
 
 /* ---------- 인쇄·PDF ---------- */
+/* 웹 화면 넣기 (§6.4): 슬라이드를 보는 동안에만 상자 안을 덮는다. 인쇄·썸네일에서는 대체 화면 */
+.hz-embed { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; background: #fff; z-index: 3; }
+.hz-embed-form { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: inherit;
+  background: #FFFCF6; color: #1F2A4A; font: 600 22px/1.3 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; text-align: center; }
+/* 덱 디자인의 글자 규칙(예: .상자 small)이 끼어들지 않게 클래스 두 개로 쓴다 */
+.hz-embed-form .hz-ef-t { display: block; margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: #1F2A4A; }
+.hz-embed-form .hz-ef-s { display: block; margin: 0; font-size: 15px; font-weight: 500; line-height: 1.3; color: #1F2A4A; opacity: .8; }
+.hz-embed-form .hz-ef-row { display: flex; gap: 6px; align-items: center; max-width: 100%; }
+.hz-embed-form .hz-ef-row input { width: 180px; min-width: 0; flex: 1 1 auto; margin: 0; font: inherit; font-size: 20px; padding: 6px 10px; border: 2px solid #1F2A4A; border-radius: 10px; background: #fff; color: #1F2A4A; }
+.hz-embed-form .hz-ef-row .hz-b { flex: none; height: auto; font-size: 18px; padding: 8px 14px; background: #1F2A4A; color: #fff; }
+.hz-embed-form.hz-small { gap: 8px; padding: 8px 12px; overflow: hidden; }
+.hz-embed-form.hz-small .hz-ef-t { font-size: 20px; }
 @media print {
   @page { size: 1920px 1080px; margin: 0; }
   html.hz-on, html.hz-on body { height: auto; overflow: visible; background: none; }
@@ -607,7 +806,7 @@ html.hz-previewing .hz-sel-layer { display: none; }
   }
   html.hz-on #deck > .slide[data-hidden] { display: none !important; }
   .hz-pre, .hz-gone { visibility: visible !important; }
-  [data-hz-runtime] { display: none !important; }
+  [data-hz-runtime]:not([data-hz-runtime="w"]) { display: none !important; }
   [data-interact="flip"] > .front, [data-interact="flip"] > .back { transform: none !important; right: auto; width: calc(50% - 8px); }
   [data-interact="flip"] > .back { left: calc(50% + 8px); }
 }
@@ -1892,13 +2091,13 @@ body { font-family: var(--font); color: var(--fg); }
   </section>
 
 </main>
-<script id="hz-engine-script" data-engine-lock>
-// ===== ENGINE v2.3 =====
-// HTMLzip 슬라이드 엔진: 이동·필기·칠판·타이머·전체 화면·모션·상호작용·편집·저장·점검
-// 디자인은 정하지 않는다. 덱 디자인의 CSS 변수(--bg, --fg, --muted, --accent)를 읽어 쓴다.
+<script id="hz-engine-script">
+// ===== ENGINE v3.6 =====
+// HTMLzip 슬라이드 엔진: 이동·필기·칠판·타이머·뽑기·화면 가리기·발표자 창·전체 화면·모션·수업 위젯·상호작용·편집·그림 넣기·저장·점검
+// 디자인은 정하지 않는다. 덱 디자인의 CSS 변수(--bg, --fg, --muted, --accent, --accent-2)를 읽어 쓴다.
 (() => {
 'use strict';
-const VERSION = '2.3';
+const VERSION = '3.6';
 if (window.__hzEngine) return;
 window.__hzEngine = VERSION;
 
@@ -1906,6 +2105,8 @@ const W = 1920, H = 1080;
 const doc = document, root = doc.documentElement;
 const deck = doc.getElementById('deck');
 if (!deck) { console.warn('[HTMLzip] <main id="deck">를 찾지 못했습니다.'); return; }
+// 발표자 창: 같은 파일을 ?hz-presenter로 연 두 번째 창 (§3.4)
+const IS_PW = /(^|&)hz-presenter(=|&|$)/.test(location.search.slice(1));
 
 /* ------------------------------------------------------------------ */
 /* 유틸리티                                                            */
@@ -1953,7 +2154,8 @@ const store = {
 const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const S = Object.assign({
   strength: REDUCE ? 'calm' : 'rich', speed: 1, caseVertical: false, caseAt: null, caseFolded: false, navArrows: true, pageInFull: true,
-  timerMin: 10, color: 0, width: 1, eraserMode: 'stroke', eraserSize: 1, theme: null, view: 'basic'
+  timerMin: 10, color: 0, width: 1, eraserMode: 'stroke', eraserSize: 1, theme: null, view: 'basic',
+  sound: true, laserTrail: true, pickList: null, pickSet: null, pickRemove: false
 }, (() => {
   // v2.0부터 툴바 대신 필통·메뉴 서랍을 쓴다: 예전 툴바 설정은 버린다
   const saved = store.get('settings', {}) || {};
@@ -1995,6 +2197,7 @@ const P = {
   check: '<path d="M20 6L9 17l-5-5"/>',
   edit: '<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   party: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   toc: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   full: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
@@ -2032,7 +2235,16 @@ const P = {
   disH: '<path d="M4 3v18M20 3v18"/><rect x="9" y="8" width="6" height="8" rx="1"/>',
   disV: '<path d="M3 4h18M3 20h18"/><rect x="8" y="9" width="8" height="6" rx="1"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-  minimize: '<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>'
+  minimize: '<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>',
+  dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="3"/>',
+  blank: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6 7.5l12 6.5" opacity=".55"/>',
+  pwin: '<rect x="2.5" y="4" width="12" height="9" rx="1.5"/><rect x="11.5" y="9" width="10" height="11" rx="1.5"/><path d="M14 13h5M14 16h3.5"/>',
+  sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
+  camera: '<path d="M4 8h3l1.8-2.5h6.4L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
+  send: '<path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5 21 3z"/>',
+  video: '<rect x="2.5" y="5.5" width="13.5" height="13" rx="2"/><path d="M16 10.5l5.5-3v9l-5.5-3"/><path d="M3 3l18 18" opacity=".6"/>'
 };
 const icon = n => `<svg class="hz-i" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
 
@@ -2059,7 +2271,8 @@ const ictx = inkC.getContext('2d'), lctx = liveC.getContext('2d'), zctx = laserC
 
 const SHORT = {
   prev: '←', next: '→', hand: 'V', pen: 'P', hl: 'H', eraser: 'E', laser: 'L', color: 'C', undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z',
-  clear: 'X', clearAll: 'Shift+X', board: 'B', edit: 'Shift+E', timer: 'T', celebrate: 'G', toc: 'O', full: 'F', help: '?'
+  clear: 'X', clearAll: 'Shift+X', board: 'B', edit: 'Shift+E', timer: 'T', celebrate: 'G', toc: 'O', full: 'F', help: '?',
+  pick: 'R', covers: 'A', blank: '. 검은 화면 · , 흰 화면', pwin: 'S', sound: 'M', photos: 'I'
 };
 const tip = (cmd, label) => label + (SHORT[cmd] ? ` (${SHORT[cmd]})` : '');
 /* 편집 도구 막대 버튼 (아이콘 + 이름) */
@@ -2094,6 +2307,10 @@ menuBtn.innerHTML = icon('menu') + '<span class="hz-dot"></span>';
 const navPrev = h('button', { class: 'hz-nav hz-nav-l hz-chrome', type: 'button', 'data-cmd': 'prev', title: '이전 (←)', 'aria-label': '이전', html: icon('prev') });
 const navNext = h('button', { class: 'hz-nav hz-nav-r hz-chrome', type: 'button', 'data-cmd': 'next', title: '다음 (→)', 'aria-label': '다음', html: icon('next') });
 /* 메뉴 서랍 */
+// 점검 숨기기 (§3.8): main에 data-check="off"면 메뉴의 점검 타일과 메뉴 버튼의 점을 숨긴다. HTMLzip.check()는 그대로 동작한다
+const checkHidden = () => deck.dataset.check === 'off';
+// 힌트 배지 숨기기 (§4.2): main에 data-hints="off"면 상호작용 요소의 힌트 배지(눌러서 뒤집기 등)를 붙이지 않는다. 교사가 강의로 진행하는 덱에 쓴다
+const hintsHidden = () => deck.dataset.hints === 'off'; // 요소 하나만 끌 때는 그 요소에 data-hint="off" (v3.4)
 const drawer = h('aside', { class: 'hz-drawer', 'aria-label': '메뉴 서랍' });
 const drTabs = h('div', { class: 'hz-dr-tabs', role: 'tablist' });
 const drMenu = h('div', { class: 'hz-dr-body', 'data-tab': 'menu' });
@@ -2103,10 +2320,11 @@ const drClose = h('button', { class: 'hz-x', type: 'button', 'data-cmd': 'closeM
 drawer.append(h('div', { class: 'hz-dr-head' }, drTabs, drClose), drMenu, drSlides);
 const section = (title, ...tiles) => h('div', { class: 'hz-dr-sec' }, h('h4', {}, title), h('div', { class: 'hz-tiles' }, ...tiles));
 drMenu.append(
-  section('수업', tile('toc', '목차', 'toc'), tile('board', '칠판', 'board'), tile('timer', '타이머', 'timer'),
-    tile('celebrate', '축하', 'party'), tile('view', '발표자 보기', 'view'), tile('full', '전체 화면', 'full')),
+  section('수업', tile('toc', '목차', 'toc'), tile('board', '칠판', 'board'), tile('blank', '가리기', 'blank'),
+    tile('timer', '타이머', 'timer'), tile('pick', '뽑기', 'dice'), tile('celebrate', '축하', 'party'), tile('covers', '가리개', 'eye'),
+    tile('view', '발표자 보기', 'view'), tile('pwin', '발표자 창', 'pwin'), tile('full', '전체 화면', 'full')),
   section('필기', tile('clear', '이 장 지우기', 'trash'), tile('clearAll', '전체 지우기', 'trashAll'), tile('redo', '다시 하기', 'redo')),
-  section('만들기', tile('edit', '편집', 'edit'), tile('check', '점검', 'check'), tile('settings', '설정', 'settings'), tile('help', '단축키', 'help')));
+  section('만들기', tile('edit', '편집', 'edit'), tile('photos', '그림 넣기', 'image'), ...(checkHidden() ? [] : [tile('check', '점검', 'check')]), tile('settings', '설정', 'settings'), tile('help', '단축키', 'help')));
 
 const boardBar = h('div', { class: 'hz-boardbar hz-chrome' });
 const timerEl = h('div', { class: 'hz-timer' });
@@ -2118,9 +2336,11 @@ const presenterCol = h('div', { class: 'hz-presenter-col hz-chrome' });
 const editBar = h('div', { class: 'hz-editbar' });
 const propsPanel = h('aside', { class: 'hz-props' });
 const confettiC = h('canvas', { class: 'hz-confetti' });
+const blankEl = h('div', { class: 'hz-blank', title: '누르면 돌아와요' });
+const phBar = h('div', { class: 'hz-phbar hz-chrome', role: 'status' });
 
 ui.append(overlay, navPrev, navNext, caseBar, caseMini, menuBtn, boardBar, timerEl, drawer,
-  presenterCol, editBar, propsPanel, colorPop, emojiPop, toastEl, modalWrap, confettiC);
+  presenterCol, editBar, propsPanel, colorPop, emojiPop, confettiC, blankEl, phBar, toastEl, modalWrap);
 doc.body.appendChild(ui);
 root.classList.add('hz-on');
 
@@ -2281,7 +2501,8 @@ function finishAll() {
 const isCssAnim = a => ('animationName' in a) || ('transitionProperty' in a);
 
 /* 런타임으로 넣은 것(글자 나누기, 효과 요소, 상태 클래스)을 원래대로 */
-const RUNTIME_CLASSES = ['hz-pre', 'hz-gone', 'hz-struck', 'hz-fx-color', 'hz-fx-rel', 'hz-fx-host', 'hz-flipped', 'hz-correct', 'hz-wrong', 'hz-zoomed', 'hz-typing'];
+const RUNTIME_CLASSES = ['hz-pre', 'hz-gone', 'hz-struck', 'hz-fx-color', 'hz-fx-rel', 'hz-fx-host', 'hz-flipped', 'hz-correct', 'hz-wrong', 'hz-zoomed',
+  'hz-typing', 'hz-locked', 'hz-ac-pick'];
 function unwrapIn(r) {
   const wraps = $$('[data-hz-wrap]', r).reverse();
   const parents = new Set();
@@ -2308,6 +2529,7 @@ function cleanEl(el, keepAnims = false) {
   el.classList.remove(...RUNTIME_CLASSES);
   $$('.' + RUNTIME_CLASSES.join(',.'), el).forEach(n => n.classList.remove(...RUNTIME_CLASSES));
   const c = circleOf.get(el); if (c) { c.remove(); circleOf.delete(el); }
+  decorateIn(el); // 수업 위젯·그림 자리표시·영상 안내는 쉬는 상태에서도 보여야 한다
 }
 function ensureHost(el) {
   if (getComputedStyle(el).position === 'static') el.classList.add('hz-fx-rel');
@@ -2366,7 +2588,8 @@ const LIB = {
   exit: ['fade-out', 'scale-out', 'slide-out-left', 'slide-out-right', 'drop-out', 'strike'],
   ambient: ['float', 'drift', 'gradient', 'particles', 'sparkle'],
   interact: ['flip', 'reveal', 'quiz', 'zoom', 'hotspot'],
-  celebrate: ['confetti', 'stars']
+  celebrate: ['confetti', 'stars'],
+  widget: ['chapter', 'chat', 'autocomplete', 'unlock']
 };
 const LABEL = {
   fade: '서서히', slide: '옆으로', push: '밀어내기', cover: '덮기', zoom: '확대', flip: '뒤집기', wipe: '쓸어내기', circle: '원형', morph: '모프', none: '없음',
@@ -2484,93 +2707,6 @@ const CUSTOM = {
   },
   'hz-chapter': (el, delay) => chapterFx(el, delay)
 };
-
-/* ------------------------------------------------------------------ */
-/* 수업 위젯 (docs/PRINCIPLES.md §4.6). 모양은 engine.css, 여기서는 움직임만 */
-/* ------------------------------------------------------------------ */
-const isChatBubble = el => el.hasAttribute('data-from') && !!el.parentElement && el.parentElement.dataset.widget === 'chat';
-const isChapter = el => el.dataset.widget === 'chapter';
-/* chat: AI 답은 '입력 중' 점이 잠깐 보인 뒤 글이 나타난다 */
-function chatTyping(el, delay) {
-  const ms = T(900);
-  el.classList.add('hz-typing');
-  const dots = h('span', { class: 'hz-dots', 'data-hz-runtime': '' }, h('i'), h('i'), h('i'));
-  el.appendChild(dots);
-  later(delay + ms, () => { el.classList.remove('hz-typing'); dots.remove(); });
-  return delay + ms;
-}
-/* chapter: 색 띠가 휩쓸고 지나가며 화면이 열리고, 큰 번호·꼬리표가 튀어나오고,
-   제목 글자가 하나씩 떨어진 뒤 색종이 조각과 도형이 터진다 */
-function chapterFx(el, delay) {
-  const big = strength() === 'rich';
-  const slide = el.closest('.slide') || el.parentElement;
-  const bands = h('div', { class: 'hz-ch-bands', 'data-hz-runtime': '' });
-  ['var(--accent-2, #ffd34d)', 'var(--accent-ink, #fff)', 'var(--fg, #111)', 'var(--accent, #3b6cf6)', 'var(--bg, #fff)'].forEach((c, i) => {
-    const b = h('i', { style: 'background:' + c });
-    bands.appendChild(b);
-    anim(b, [{ transform: 'translateX(0) skewX(-14deg)' }, { transform: 'translateX(560%) skewX(-14deg)' }],
-      { duration: T(950), delay: delay + T(i * 70), easing: 'cubic-bezier(.7, 0, .25, 1)', fill: 'both' });
-  });
-  slide.appendChild(bands);
-  later(delay + T(1300), () => bands.remove());
-
-  const open = delay + T(260);
-  anim(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], { duration: T(700), delay: open, easing: EASE_IO, fill: 'backwards' });
-  const numOp = getComputedStyle(el, '::before').opacity || '1';
-  anim(el, [{ opacity: 0, transform: 'translateY(180px) scale(.55) rotate(-10deg)' }, { opacity: numOp, transform: 'none' }],
-    { duration: T(950), delay: open + T(340), easing: EASE_BACK, fill: 'backwards', pseudoElement: '::before' });
-  anim(el, [{ opacity: 0, transform: 'translateY(-60px) scale(.6)' }, { opacity: 1, transform: 'none' }],
-    { duration: T(620), delay: open + T(420), easing: EASE_BACK, fill: 'backwards', pseudoElement: '::after' });
-
-  const kids = [...el.children].filter(c => !c.hasAttribute('data-hz-runtime'));
-  const title = kids.find(c => /^H[1-6]$/.test(c.tagName)) || kids[0];
-  let end = open + T(1000), burstAt = end;
-  if (title) {
-    const chars = splitText(title, 'c');
-    const gap = Math.min(55, 900 / Math.max(1, chars.length));
-    const t0 = open + T(520);
-    chars.forEach((c, i) => anim(c, [{ opacity: 0, transform: 'translateY(-1.1em) rotate(-14deg)' }, { opacity: 1, transform: 'none' }],
-      { duration: T(640), delay: t0 + T(i * gap), easing: EASE_BACK, fill: 'backwards' }));
-    burstAt = t0 + T(chars.length * gap * .6 + 200);
-    end = Math.max(end, t0 + T(chars.length * gap + 640));
-  }
-  kids.filter(c => c !== title).forEach((c, i) => {
-    const d = end - T(220) + T(i * 140);
-    anim(c, ENTER['fade-up'], { duration: T(620), delay: d, easing: EASE, fill: 'backwards' });
-    end = Math.max(end, d + T(620));
-  });
-
-  const fx = h('div', { class: 'hz-ch-fx', 'data-hz-runtime': '' });
-  el.appendChild(fx);
-  const ew = el.offsetWidth || W, eh = el.offsetHeight || H;
-  let ox = ew * .45, oy = eh * .5;
-  if (title && scale) {
-    const er = el.getBoundingClientRect(), tr = title.getBoundingClientRect();
-    if (tr.width) { ox = (tr.right - er.left) / scale; oy = (tr.top + tr.height / 2 - er.top) / scale; }
-  }
-  const cols = ['var(--accent-ink, #fff)', 'var(--accent-2, #ffd34d)', 'var(--fg, #111)', 'var(--bg, #fff)'];
-  const nBits = big ? 36 : 14;
-  for (let i = 0; i < nBits; i++) {
-    const a = (i / nBits) * Math.PI * 2 + rand(-.2, .2), dist = rand(260, big ? 760 : 460);
-    const bit = h('i', { class: 'hz-ch-bit', style: `left:${ox}px;top:${oy}px;background:${cols[i % cols.length]}` });
-    fx.appendChild(bit);
-    anim(bit, [
-      { opacity: 1, transform: 'translate(-50%, -50%) rotate(0deg) scale(.4)' },
-      { opacity: 1, transform: `translate(calc(-50% + ${Math.cos(a) * dist * .8}px), calc(-50% + ${Math.sin(a) * dist * .6}px)) rotate(${rand(180, 540)}deg) scale(1)`, offset: .7 },
-      { opacity: 0, transform: `translate(calc(-50% + ${Math.cos(a) * dist}px), calc(-50% + ${Math.sin(a) * dist * .75 + 120}px)) rotate(${rand(540, 900)}deg) scale(.9)` }
-    ], { duration: T(1500), delay: burstAt + T(i % 6 * 25), easing: 'cubic-bezier(.15, .7, .3, 1)', fill: 'both' });
-  }
-  const SH = [[.80, .14, 'ring', 150, 0], [.93, .40, 'dot', 56, 1], [.70, .80, 'plus', 92, 0], [.55, .10, 'dot', 34, 0], [.90, .80, 'ring', 96, 1], [.05, .12, 'plus', 64, 1], [.04, .84, 'ring', 120, 0]];
-  SH.slice(0, big ? SH.length : 4).forEach(([x, y, k, sz, ci], i) => {
-    const s = h('div', { class: 'hz-ch-shape hz-ch-' + k, style: `left:${x * ew - sz / 2}px;top:${y * eh - sz / 2}px;width:${sz}px;height:${sz}px;color:${ci ? 'var(--accent-2, #ffd34d)' : 'var(--accent-ink, #fff)'}` }, h('i'));
-    fx.appendChild(s);
-    anim(s.firstChild, [{ opacity: 0, transform: 'scale(0) rotate(-90deg)' }, { opacity: 1, transform: 'none' }],
-      { duration: T(700), delay: burstAt + T(i * 80), easing: EASE_BACK, fill: 'backwards' });
-    anim(s, [{ transform: 'translateY(0)' }, { transform: `translateY(${i % 2 ? -18 : 18}px)` }],
-      { duration: 3200 + i * 450, delay: burstAt + T(800), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-  });
-  return Math.max(end, burstAt + T(900));
-}
 function splitAnim(el, delay, dur, mode) {
   const parts = splitText(el, mode);
   const n = parts.length;
@@ -2622,16 +2758,22 @@ function enter(el, name, extra = 0) {
   const dur = T(num(el.dataset.duration, DUR[name] || 700));
   el.classList.remove('hz-pre');
   let end = delay;
-  if (st === 'off') {
-    if (name === 'stagger') [...el.children].forEach(c => c.classList.remove('hz-pre'));
-  } else if (st === 'calm') {
-    if (name === 'stagger') [...el.children].forEach(c => c.classList.remove('hz-pre'));
-    anim(el, ENTER.fade, { duration: dur * 0.6, delay, easing: EASE, fill: 'backwards' });
-    end = delay + dur * 0.6;
-  } else if (CUSTOM[name]) end = CUSTOM[name](el, delay, dur);
+  const sp = enterSpecial(el, delay, st);
+  if (sp != null) end = sp;
+  else if (wOf(el) && !el.dataset.anim) end = wPlay(el, delay, st);
   else {
-    anim(el, ENTER[name] || ENTER.fade, { duration: dur, delay, easing: EASE_OF[name] || EASE, fill: 'backwards' });
-    end = delay + dur;
+    if (st === 'off') {
+      if (name === 'stagger') [...el.children].forEach(c => c.classList.remove('hz-pre'));
+    } else if (st === 'calm') {
+      if (name === 'stagger') [...el.children].forEach(c => c.classList.remove('hz-pre'));
+      anim(el, ENTER.fade, { duration: dur * 0.6, delay, easing: EASE, fill: 'backwards' });
+      end = delay + dur * 0.6;
+    } else if (CUSTOM[name]) end = CUSTOM[name](el, delay, dur);
+    else {
+      anim(el, ENTER[name] || ENTER.fade, { duration: dur, delay, easing: EASE_OF[name] || EASE, fill: 'backwards' });
+      end = delay + dur;
+    }
+    if (wOf(el)) end = Math.max(end, wPlay(el, end, st));
   }
   if (chat && el.dataset.from === 'ai' && (st === 'rich' || st === 'default')) end = Math.max(end, chatTyping(el, delay + T(120)));
   if (el.dataset.emphasis && el.dataset.emphasisStep == null) later(end + 60, () => emphasize(el));
@@ -2935,8 +3077,12 @@ function armInteractions(slide) {
     const t = el.dataset.interact;
     el.classList.remove('hz-flipped');
     if (t === 'quiz') $$('[data-option]', el).forEach(o => o.classList.remove('hz-correct', 'hz-wrong'));
+    // 점 숨김 (§4.2): data-spots="tap"이면 처음엔 그림만 보이고, 그림을 한 번 누르면 점이 나타난다
+    if (t === 'hotspot') el.classList.toggle('hz-spots-hidden', el.dataset.spots === 'tap' && strength() !== 'off');
+    // 크게 보기 단추 (§4.2): 점 없이 원본 그림만 크게 본다
+    if (t === 'hotspot' && el.dataset.spots === 'tap') { $$(':scope > .hz-spot-zoom', el).forEach(n => n.remove()); el.appendChild(h('button', { class: 'hz-spot-zoom', type: 'button', 'data-hz-runtime': '', 'aria-label': '그림 크게 보기', title: '그림 크게 보기' }, '⤢')); }
     if (t === 'reveal') { ensureHost(el); el.appendChild(h('div', { class: 'hz-cover', 'data-hz-runtime': '' }, el.dataset.coverText || '클릭해서 확인')); }
-    if (HINT[t] && el.tagName !== 'IMG' && strength() !== 'off') { ensureHost(el); el.appendChild(h('span', { class: 'hz-hint', 'data-hz-runtime': '' }, HINT[t])); }
+    if (HINT[t] && el.tagName !== 'IMG' && strength() !== 'off' && !hintsHidden() && el.dataset.hint !== 'off') { ensureHost(el); el.appendChild(h('span', { class: 'hz-hint', 'data-hz-runtime': '' }, HINT[t])); }
   });
 }
 const dropHint = el => $$(':scope > .hz-hint', el).forEach(n => n.remove());
@@ -2945,6 +3091,8 @@ function handleInteract(target) {
   if (!(target instanceof Element)) return false;
   const sp = target.closest('[data-spot]');
   if (sp) { toggleTip(sp); return true; }
+  const zb = target.closest('.hz-spot-zoom');
+  if (zb) { const hs = zb.closest('[data-interact="hotspot"]'); hideTips(); hs.classList.add('hz-spots-hidden'); toggleZoom(hs); return true; }
   const opt = target.closest('[data-option]');
   const quiz = opt && opt.closest('[data-interact="quiz"]');
   if (quiz) { answer(quiz, opt); return true; }
@@ -2956,10 +3104,39 @@ function handleInteract(target) {
     const t = it.dataset.interact;
     if (t === 'flip') { it.classList.toggle('hz-flipped'); dropHint(it); }
     else if (t === 'zoom') toggleZoom(it);
-    else if (t === 'hotspot') hideTips();
+    else if (t === 'hotspot') {
+      // data-spots="tap": 그림만 → 점 보이기 → (말풍선 닫기) → 그림만, 누를 때마다 번갈아
+      if (it.classList.contains('hz-spots-hidden')) it.classList.remove('hz-spots-hidden');
+      else if ($('#deck .hz-tip')) hideTips();
+      else if (it.dataset.spots === 'tap') it.classList.add('hz-spots-hidden');
+    }
     return true;
   }
-  return !!target.closest('a[href],button,input,select,textarea,label,video,audio,summary');
+  return !!target.closest('a[href],button,input,select,textarea,label,video,audio,summary,.hz-video-missing');
+}
+// 리모컨 진행 (§4.2): data-interact-step="N"이면 N번째 '다음'에서 그 요소를 누른 것처럼 동작한다.
+// 뒤집기·가리개 열기·크게 보기·정답 보이기·점 보이기, <video>는 재생. '이전'이면 되돌리고, quiet면 움직임 없이 끝난 모습만 만든다
+function stepInteract(el, on, quiet) {
+  const t = el.tagName === 'VIDEO' ? 'video' : el.dataset.interact;
+  if (t === 'flip') { el.classList.toggle('hz-flipped', on); dropHint(el); }
+  else if (t === 'reveal') {
+    const c = $(':scope > .hz-cover', el);
+    if (on && c) { if (quiet || strength() === 'off') c.remove(); else { uncover(c); return T(560); } }
+    if (!on && !c) { ensureHost(el); el.appendChild(h('div', { class: 'hz-cover', 'data-hz-runtime': '' }, el.dataset.coverText || '클릭해서 확인')); }
+  } else if (t === 'zoom') {
+    if (on && !quiet && zoomed !== el) { toggleZoom(el); return T(480); }
+    if (!on && zoomed === el) toggleZoom(el);
+  } else if (t === 'quiz') {
+    $$('[data-option]', el).forEach(o => o.classList.remove('hz-correct', 'hz-wrong'));
+    if (on) { dropHint(el); $$('[data-option][data-correct]', el).forEach(o => { if (quiet) o.classList.add('hz-correct'); else answer(el, o); }); }
+  } else if (t === 'hotspot') { if (el.dataset.spots === 'tap') el.classList.toggle('hz-spots-hidden', !on); if (!on) hideTips(); }
+  else if (t === 'video') {
+    try {
+      if (on && !quiet) { const p = el.play(); if (p && p.catch) p.catch(() => toast('영상을 재생하지 못했어요. 영상을 눌러 재생해 주세요')); }
+      if (!on) { el.pause(); el.currentTime = 0; }
+    } catch (e) { /* 영상 없음 */ }
+  }
+  return 0;
 }
 function answer(quiz, opt) {
   dropHint(quiz);
@@ -2972,6 +3149,14 @@ function answer(quiz, opt) {
     opt.classList.add('hz-wrong');
     if (strength() !== 'off') anim(opt, EMPH.shake.k, { duration: T(520), easing: 'ease-in-out', composite: 'add' });
   }
+}
+// 가리개 모두 열기·닫기 (§3.4): 지금 장의 가리개를 한꺼번에 열거나 다시 덮는다
+function toggleCovers() {
+  const sl = slides[cur]; if (!sl || boardMode) return;
+  const rv = $$('[data-interact="reveal"]', sl); if (!rv.length) { toast('이 장에는 가리개가 없어요'); return; }
+  const covers = $$('.hz-cover', sl);
+  if (covers.length) { covers.forEach(c => uncover(c)); toast('가리개 모두 열기'); }
+  else { rv.forEach(el => { ensureHost(el); el.appendChild(h('div', { class: 'hz-cover', 'data-hz-runtime': '' }, el.dataset.coverText || '클릭해서 확인')); }); toast('가리개 모두 가리기'); }
 }
 function uncover(cover) {
   const host = cover.parentElement;
@@ -3020,6 +3205,303 @@ function toggleTip(sp) {
   if (strength() !== 'off') anim(tip, [{ opacity: 0, transform: 'translateY(8px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: T(260), easing: EASE });
 }
 function hideTips() { $$('#deck .hz-tip').forEach(t => t.remove()); }
+
+/* ------------------------------------------------------------------ */
+/* 수업 위젯 (docs/PRINCIPLES.md §4.6). 모양은 engine.css, 여기서는 움직임만 */
+/* ------------------------------------------------------------------ */
+// chat·chapter·unlock은 CSS만으로 그린다. autocomplete만 입력창·추천 단어·키보드를 엔진이 붙인다
+// (data-hz-runtime="w": 저장할 때 빠지고, 썸네일·인쇄·발표자 창에서는 다시 붙여 보여 준다).
+const svgIcon = (n, cls = '') => `<svg class="hz-wi ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
+function wpart(tag, cls, ...kids) { return h(tag, { class: cls, 'data-hz-runtime': 'w', contenteditable: 'false', 'aria-hidden': 'true' }, ...kids); }
+const isChatBubble = el => el.hasAttribute('data-from') && !!el.parentElement && el.parentElement.dataset.widget === 'chat';
+const isChapter = el => el.dataset.widget === 'chapter';
+const isCard = el => el.hasAttribute('data-card') && !!el.parentElement && el.parentElement.dataset.widget === 'unlock';
+const wOf = el => WIDGETS[el.dataset.widget] || null;
+// 단계가 있어도 처음부터 보이는 것: 단계에서 '움직이기'만 하는 자동완성 상자와 잠금 카드
+const keepVisible = el => !el.dataset.anim && ((wOf(el) && wOf(el).keep) || isCard(el));
+const widgetsOf = r => { const l = $$('[data-widget]', r); if (r.matches && r.matches('[data-widget]')) l.unshift(r); return l; };
+function decorateIn(r) {
+  if (!r || !r.querySelectorAll) return;
+  const host = r.parentElement && r.parentElement.closest('[data-widget]');
+  if (host && wOf(host)) decorate(host);
+  widgetsOf(r).forEach(w => { if (wOf(w)) decorate(w); });
+  watchImages(r); watchVideos(r);
+}
+function decorate(el) {
+  $$('[data-hz-runtime="w"]', el).forEach(n => n.remove());
+  const w = wOf(el);
+  if (w && w.build) w.build(el);
+}
+function wInit(el) { const w = wOf(el); if (w && w.init) w.init(el); }
+function wPlay(el, delay, st) { const w = wOf(el); return w && w.play ? w.play(el, delay, st) : delay; }
+// 위젯 상자를 처음 상태로 되돌린다 (뒤로 갈 때)
+function resetWidget(el) {
+  el.getAnimations({ subtree: true }).forEach(a => { if (!isCssAnim(a)) a.cancel(); });
+  [...tweens].forEach(t => { if (el.contains(t.el)) t.cancel(); });
+  $$('[data-hz-runtime]', el).forEach(n => n.remove());
+  unwrapIn(el); restoreCounts(el);
+  $$('.' + RUNTIME_CLASSES.join(',.'), el).forEach(n => n.classList.remove(...RUNTIME_CLASSES));
+  decorate(el); wInit(el);
+}
+function enterSpecial(el, delay, st) {
+  if (isCard(el) && hasStep(el)) return unlockCard(el, delay, st); // 단계가 있는 카드만 '열리며' 등장한다
+  return null;
+}
+
+/* chat: AI 답은 '입력 중' 점이 잠깐 보인 뒤 글이 나타난다 */
+function chatTyping(el, delay) {
+  const ms = T(900);
+  el.classList.add('hz-typing');
+  const dots = h('span', { class: 'hz-dots', 'data-hz-runtime': '' }, h('i'), h('i'), h('i'));
+  el.appendChild(dots);
+  later(delay + ms, () => { el.classList.remove('hz-typing'); dots.remove(); });
+  return delay + ms;
+}
+/* chapter: 색 띠가 휩쓸고 지나가며 화면이 열리고, 큰 번호·꼬리표가 튀어나오고,
+   제목 글자가 하나씩 떨어진 뒤 색종이 조각과 도형이 터진다 */
+function chapterFx(el, delay) {
+  const big = strength() === 'rich';
+  const slide = el.closest('.slide') || el.parentElement;
+  const bands = h('div', { class: 'hz-ch-bands', 'data-hz-runtime': '' });
+  ['var(--accent-2, #ffd34d)', 'var(--accent-ink, #fff)', 'var(--fg, #111)', 'var(--accent, #3b6cf6)', 'var(--bg, #fff)'].forEach((c, i) => {
+    const b = h('i', { style: 'background:' + c });
+    bands.appendChild(b);
+    anim(b, [{ transform: 'translateX(0) skewX(-14deg)' }, { transform: 'translateX(560%) skewX(-14deg)' }],
+      { duration: T(950), delay: delay + T(i * 70), easing: 'cubic-bezier(.7, 0, .25, 1)', fill: 'both' });
+  });
+  slide.appendChild(bands);
+  later(delay + T(1300), () => bands.remove());
+
+  const open = delay + T(260);
+  anim(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], { duration: T(700), delay: open, easing: EASE_IO, fill: 'backwards' });
+  const numOp = getComputedStyle(el, '::before').opacity || '1';
+  anim(el, [{ opacity: 0, transform: 'translateY(180px) scale(.55) rotate(-10deg)' }, { opacity: numOp, transform: 'none' }],
+    { duration: T(950), delay: open + T(340), easing: EASE_BACK, fill: 'backwards', pseudoElement: '::before' });
+  anim(el, [{ opacity: 0, transform: 'translateY(-60px) scale(.6)' }, { opacity: 1, transform: 'none' }],
+    { duration: T(620), delay: open + T(420), easing: EASE_BACK, fill: 'backwards', pseudoElement: '::after' });
+
+  const kids = [...el.children].filter(c => !c.hasAttribute('data-hz-runtime'));
+  const title = kids.find(c => /^H[1-6]$/.test(c.tagName)) || kids[0];
+  let end = open + T(1000), burstAt = end;
+  if (title) {
+    const chars = splitText(title, 'c');
+    const gap = Math.min(55, 900 / Math.max(1, chars.length));
+    const t0 = open + T(520);
+    chars.forEach((c, i) => anim(c, [{ opacity: 0, transform: 'translateY(-1.1em) rotate(-14deg)' }, { opacity: 1, transform: 'none' }],
+      { duration: T(640), delay: t0 + T(i * gap), easing: EASE_BACK, fill: 'backwards' }));
+    burstAt = t0 + T(chars.length * gap * .6 + 200);
+    end = Math.max(end, t0 + T(chars.length * gap + 640));
+  }
+  kids.filter(c => c !== title).forEach((c, i) => {
+    const d = end - T(220) + T(i * 140);
+    anim(c, ENTER['fade-up'], { duration: T(620), delay: d, easing: EASE, fill: 'backwards' });
+    end = Math.max(end, d + T(620));
+  });
+
+  const fx = h('div', { class: 'hz-ch-fx', 'data-hz-runtime': '' });
+  el.appendChild(fx);
+  const ew = el.offsetWidth || W, eh = el.offsetHeight || H;
+  let ox = ew * .45, oy = eh * .5;
+  if (title && scale) {
+    const er = el.getBoundingClientRect(), tr = title.getBoundingClientRect();
+    if (tr.width) { ox = (tr.right - er.left) / scale; oy = (tr.top + tr.height / 2 - er.top) / scale; }
+  }
+  const cols = ['var(--accent-ink, #fff)', 'var(--accent-2, #ffd34d)', 'var(--fg, #111)', 'var(--bg, #fff)'];
+  const nBits = big ? 36 : 14;
+  for (let i = 0; i < nBits; i++) {
+    const a = (i / nBits) * Math.PI * 2 + rand(-.2, .2), dist = rand(260, big ? 760 : 460);
+    const bit = h('i', { class: 'hz-ch-bit', style: `left:${ox}px;top:${oy}px;background:${cols[i % cols.length]}` });
+    fx.appendChild(bit);
+    anim(bit, [
+      { opacity: 1, transform: 'translate(-50%, -50%) rotate(0deg) scale(.4)' },
+      { opacity: 1, transform: `translate(calc(-50% + ${Math.cos(a) * dist * .8}px), calc(-50% + ${Math.sin(a) * dist * .6}px)) rotate(${rand(180, 540)}deg) scale(1)`, offset: .7 },
+      { opacity: 0, transform: `translate(calc(-50% + ${Math.cos(a) * dist}px), calc(-50% + ${Math.sin(a) * dist * .75 + 120}px)) rotate(${rand(540, 900)}deg) scale(.9)` }
+    ], { duration: T(1500), delay: burstAt + T(i % 6 * 25), easing: 'cubic-bezier(.15, .7, .3, 1)', fill: 'both' });
+  }
+  const SH = [[.80, .14, 'ring', 150, 0], [.93, .40, 'dot', 56, 1], [.70, .80, 'plus', 92, 0], [.55, .10, 'dot', 34, 0], [.90, .80, 'ring', 96, 1], [.05, .12, 'plus', 64, 1], [.04, .84, 'ring', 120, 0]];
+  SH.slice(0, big ? SH.length : 4).forEach(([x, y, k, sz, ci], i) => {
+    const s = h('div', { class: 'hz-ch-shape hz-ch-' + k, style: `left:${x * ew - sz / 2}px;top:${y * eh - sz / 2}px;width:${sz}px;height:${sz}px;color:${ci ? 'var(--accent-2, #ffd34d)' : 'var(--accent-ink, #fff)'}` }, h('i'));
+    fx.appendChild(s);
+    anim(s.firstChild, [{ opacity: 0, transform: 'scale(0) rotate(-90deg)' }, { opacity: 1, transform: 'none' }],
+      { duration: T(700), delay: burstAt + T(i * 80), easing: EASE_BACK, fill: 'backwards' });
+    anim(s, [{ transform: 'translateY(0)' }, { transform: `translateY(${i % 2 ? -18 : 18}px)` }],
+      { duration: 3200 + i * 450, delay: burstAt + T(800), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+  });
+  return Math.max(end, burstAt + T(900));
+}
+
+/* unlock: 잠긴 카드(hz-locked)가 흔들리다가 자물쇠가 날아가고 빛과 조각이 터진다 */
+function unlockCard(c, delay, st) {
+  c.classList.add('hz-locked');
+  if (st === 'off') { c.classList.remove('hz-locked'); return delay; }
+  if (st === 'calm') {
+    later(delay, () => { c.classList.remove('hz-locked'); anim(c, [{ opacity: .5 }, { opacity: 1 }], { duration: T(380), easing: EASE }); });
+    return delay + T(380);
+  }
+  const d = T(1050);
+  later(delay, () => {
+    anim(c, [{ transform: 'none' }, { transform: 'rotate(-5deg) scale(1.04)', offset: .1 }, { transform: 'rotate(5deg) scale(1.04)', offset: .2 },
+      { transform: 'rotate(-4deg) scale(1.03)', offset: .3 }, { transform: 'scale(.93)', offset: .45 }, { transform: 'scale(1.13)', offset: .68 }, { transform: 'none' }],
+    { duration: d, easing: 'ease-out', composite: 'add' });
+    later(d * 0.45, () => {
+      c.classList.remove('hz-locked');
+      const fly = h('span', { class: 'hz-ul-fly', 'data-hz-runtime': '' });
+      const burst = h('span', { class: 'hz-ul-burst', 'data-hz-runtime': '' });
+      c.append(burst, fly);
+      const a1 = anim(fly, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate(46px, -110px) rotate(38deg) scale(1.35)' }], { duration: T(650), easing: EASE, fill: 'forwards' });
+      const a2 = anim(burst, [{ opacity: .95, transform: 'scale(.25)' }, { opacity: 0, transform: 'scale(1.9)' }], { duration: T(850), easing: 'ease-out', fill: 'forwards' });
+      [[a1, fly], [a2, burst]].forEach(([a, n]) => { if (a) a.finished.then(() => n.remove(), () => n.remove()); else n.remove(); });
+      const r = c.getBoundingClientRect();
+      celebrate('confetti', false, { x: r.left + r.width / 2, y: r.top + r.height * 0.4, small: true });
+    });
+  });
+  return delay + d;
+}
+
+/* autocomplete: 가운데 추천 단어가 차례로 눌리며 문장이 만들어진다 */
+const acWords = el => (el.dataset.words || '').trim().split(/\s+/).filter(Boolean);
+const acPool = el => { const p = (el.dataset.pool || '').trim().split(/\s+/).filter(Boolean); return p.length ? p : ['그리고', '나는', '근데', '너무', '우리', '진짜']; };
+function acSugg(el, i) {
+  const w = acWords(el), pool = acPool(el), x = w[i];
+  // 서로 다른 추천 단어 세 개 (가운데는 다음에 올 단어)
+  const used = new Set(x == null ? [] : [x]);
+  const pickW = k => { for (let j = 0; j < pool.length; j++) { const c = pool[(k + j) % pool.length]; if (!used.has(c)) { used.add(c); return c; } } return ''; };
+  const a = pickW(i * 3 + 1), mid = x == null ? pickW(i * 5 + 2) : x, b = pickW(i * 7 + 4);
+  return [a, mid, b];
+}
+function acSet(el, n, pick) {
+  const tx = $('.hz-ac-typed', el), chips = $$('.hz-ac-sugg > span', el);
+  if (tx) tx.textContent = acWords(el).slice(0, n).join(' ');
+  const s = acSugg(el, n);
+  chips.forEach((c, k) => { c.textContent = s[k] || ''; c.classList.toggle('hz-ac-pick', !!pick && k === 1); });
+}
+const KB_ROWS = ['ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ', 'ㅁㄴㅇㄹㅎㅗㅓㅏㅣ', 'ㅋㅌㅊㅍㅠㅜㅡ'];
+
+const WIDGETS = {
+  autocomplete: {
+    keep: true,
+    build(el) {
+      const kb = wpart('div', 'hz-ac-kb');
+      KB_ROWS.forEach(r => kb.appendChild(h('div', {}, [...r].map(ch => h('span', {}, ch)))));
+      el.append(wpart('div', 'hz-ac-field', h('span', { class: 'hz-ac-typed' }), h('span', { class: 'hz-ac-caret' })),
+        wpart('div', 'hz-ac-sugg', h('span'), h('span'), h('span')), kb);
+      acSet(el, acWords(el).length, false);
+    },
+    init(el) { acSet(el, 0, false); },
+    play(el, delay, st) {
+      const words = acWords(el), n = words.length;
+      if (st === 'off' || !n) { acSet(el, n, false); return delay; }
+      if (st === 'calm') {
+        later(delay, () => { acSet(el, n, false); const f = $('.hz-ac-field', el); if (f) anim(f, [{ opacity: .3 }, { opacity: 1 }], { duration: T(400) }); });
+        return delay + T(400);
+      }
+      acSet(el, 0, false);
+      const per = clamp(T(num(el.dataset.duration, 6000)) / n, T(300), T(900));
+      let t = delay + T(250);
+      words.forEach((w, i) => {
+        later(t, () => {
+          acSet(el, i, true);
+          const c = $$('.hz-ac-sugg > span', el)[1];
+          if (c) anim(c, [{ transform: 'scale(1)' }, { transform: 'scale(.9)' }, { transform: 'scale(1)' }], { duration: per * 0.5, easing: EASE });
+        });
+        later(t + per * 0.55, () => acSet(el, i + 1, false));
+        t += per;
+      });
+      return t;
+    }
+  },
+  unlock: {
+    // 모양은 CSS(단계 없는 카드는 늘 잠김, data-open은 열림). 단계가 있는 카드만 처음에 잠가 둔다
+    init(el) { $$(':scope > [data-card]', el).forEach(c => { if (hasStep(c)) c.classList.add('hz-locked'); }); }
+  }
+};
+
+/* 그림 자리표시 (§6.3): 그림 파일이 없으면 점선 상자에 설명을 보여 준다 */
+const PH_MARK = 'hz-placeholder';
+const isPhSrc = v => typeof v === 'string' && v.startsWith('data:image/svg+xml') && v.includes(PH_MARK);
+function phWrap(t, max) {
+  const out = []; let line = '';
+  t.split(/\s+/).filter(Boolean).forEach(w => {
+    if (line && (line + ' ' + w).length > max) { out.push(line); line = w; } else line = line ? line + ' ' + w : w;
+    while (line.length > max * 1.4) { out.push(line.slice(0, max)); line = line.slice(max); }
+  });
+  if (line) out.push(line);
+  return out.slice(0, 5);
+}
+// 그림 상자의 크기(px): 숨은 슬라이드에서도 알 수 있게 style 값을 먼저 보고, %면 부모 크기에서 계산한다
+function pxOf(el, k) {
+  let f = 1;
+  for (let n = el, d = 0; n && n.nodeType === 1 && d < 6; n = n.parentElement, d++) {
+    const v = n.style[k] || '';
+    if (/px$/.test(v)) return num(v) * f;
+    if (/%$/.test(v)) { f *= num(v) / 100; continue; }
+    const a = n.getAttribute(k); if (a && /^\d+(\.\d+)?$/.test(a)) return num(a) * f;
+    const o = k === 'width' ? n.offsetWidth : n.offsetHeight; if (o) return o * f;
+    if (n === el && !v) return 0;
+  }
+  return 0;
+}
+function phSvg(img, src) {
+  const w = Math.round(pxOf(img, 'width') || 800);
+  const hh = Math.round(pxOf(img, 'height') || Math.round(w * 0.75));
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fs = Math.round(clamp(Math.min(w, hh) / 11, 20, 44));
+  const lines = phWrap(img.dataset.placeholder || img.getAttribute('alt') || '그림', Math.max(4, Math.floor((w - 70) / (fs * 0.98))));
+  const file = (src || '').split('/').pop();
+  const ic = Math.round(clamp(Math.min(w, hh) / 5, 36, 110));
+  const totalH = ic + 20 + lines.length * fs * 1.3 + (file ? fs * 0.7 + 14 : 0);
+  let y = Math.max(16, (hh - totalH) / 2);
+  const ix = w / 2 - ic / 2, iy = y; y += ic + 20 + fs;
+  const txt = lines.map((l, i) => `<text x="${w / 2}" y="${(y + i * fs * 1.3).toFixed(1)}" font-size="${fs}" font-weight="800" fill="#2f3654" text-anchor="middle">${esc(l)}</text>`).join('');
+  const fy = y + (lines.length - 1) * fs * 1.3 + fs * 0.7 + 14;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><!--${PH_MARK}-->` +
+    `<rect x="4" y="4" width="${w - 8}" height="${hh - 8}" rx="26" fill="#f7f5ef" fill-opacity=".92" stroke="#7d849c" stroke-width="5" stroke-dasharray="20 14"/>` +
+    `<g transform="translate(${ix.toFixed(1)} ${iy.toFixed(1)}) scale(${(ic / 24).toFixed(3)})" fill="none" stroke="#7d849c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${P.image}</g>` +
+    `<g font-family="Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif">${txt}` +
+    (file ? `<text x="${w / 2}" y="${fy.toFixed(1)}" font-size="${Math.round(fs * 0.62)}" font-weight="700" fill="#4a5170" text-anchor="middle">그림 없음 · ${esc(file)}</text>` : '') + '</g></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function markPlaceholder(img) {
+  if (isPhSrc(img.getAttribute('src'))) return;
+  const src = img.getAttribute('src') || '';
+  img.setAttribute('data-hz-src', src);
+  img.setAttribute('src', phSvg(img, src));
+}
+function watchImages(r) {
+  $$('img[data-placeholder]', r).forEach(img => {
+    if (img.__hzW) return;
+    img.__hzW = true;
+    const fail = () => { if (!isPhSrc(img.getAttribute('src'))) markPlaceholder(img); };
+    img.addEventListener('error', fail);
+    if (!img.getAttribute('src') || (img.complete && img.naturalWidth === 0)) fail();
+  });
+}
+/* 영상 안내 (§6.3): 영상 파일이 없으면 상자 자리에 안내를 보여 준다 */
+function watchVideos(r) {
+  $$('video', r).forEach(v => {
+    if (v.__hzW) { if (v.__hzMissing) videoNote(v); return; }
+    v.__hzW = true;
+    const fail = () => { if (v.__hzMissing) return; v.__hzMissing = true; videoNote(v); };
+    v.addEventListener('error', fail);
+    $$('source', v).forEach(s => s.addEventListener('error', fail));
+    if (v.error || v.networkState === 3) fail();
+    else setTimeout(() => { if (v.error || v.networkState === 3) fail(); }, 1500);
+  });
+}
+function videoNote(v) {
+  const host = v.parentElement;
+  if (!host || $(':scope > .hz-video-missing', host)) return;
+  const sEl = $('source[src]', v);
+  const src = v.getAttribute('src') || (sEl ? sEl.getAttribute('src') : '') || '';
+  const n = h('div', { class: 'hz-video-missing', 'data-hz-runtime': 'w', contenteditable: 'false' },
+    h('span', { html: svgIcon('video') }), h('b', {}, '영상 파일을 찾을 수 없어요'), h('small', {}, src));
+  if (host.classList.contains('slide')) {
+    ['left', 'top', 'width', 'height', 'rotate'].forEach(k => { if (v.style[k]) n.style[k] = v.style[k]; });
+    n.style.inset = 'auto';
+    if (!v.style.height) n.style.height = v.offsetHeight + 'px';
+  } else if (getComputedStyle(host).position === 'static') host.classList.add('hz-fx-rel');
+  v.after(n);
+}
 
 /* ------------------------------------------------------------------ */
 /* 보상: 색종이·별                                                     */
@@ -3097,11 +3579,11 @@ const isEntrance = el => el.dataset.anim != null || hasStep(el) || el.dataset.wi
 const staggerChildAuto = el => { const p = el.parentElement; return !!p && p.dataset.anim === 'stagger' && !hasStep(el); };
 const stepVal = v => (v == null || v === '' ? NaN : parseFloat(v));
 function motionEls(slide) {
-  return $$('[data-anim],[data-step],[data-emphasis],[data-exit],[data-widget="chapter"]', slide).filter(el => !el.closest('template,.notes,[data-hz-runtime]'));
+  return $$('[data-anim],[data-step],[data-emphasis],[data-exit],[data-interact-step],[data-widget="chapter"]', slide).filter(el => !el.closest('template,.notes,[data-hz-runtime]'));
 }
 function stepsOf(slide) {
   const set = new Set();
-  motionEls(slide).forEach(el => [el.dataset.step, el.dataset.emphasisStep, el.dataset.exitStep].forEach(v => { const n = stepVal(v); if (!isNaN(n)) set.add(n); }));
+  motionEls(slide).forEach(el => [el.dataset.step, el.dataset.emphasisStep, el.dataset.exitStep, el.dataset.interactStep].forEach(v => { const n = stepVal(v); if (!isNaN(n)) set.add(n); }));
   return [...set].sort((a, b) => a - b);
 }
 const visible = () => slides.filter(s => editing || !s.hasAttribute('data-hidden'));
@@ -3113,8 +3595,9 @@ function nextIndex(d) {
 function setInitial(slide) {
   motionEls(slide).forEach(el => {
     if (el.dataset.anim === 'stagger') [...el.children].forEach(c => { if (!hasStep(c) && !c.hasAttribute('data-hz-runtime')) c.classList.add('hz-pre'); });
-    else if (isEntrance(el) && !staggerChildAuto(el)) el.classList.add('hz-pre');
+    else if (isEntrance(el) && !staggerChildAuto(el) && !keepVisible(el)) el.classList.add('hz-pre');
   });
+  widgetsOf(slide).forEach(wInit);
 }
 function finalPre(slide) {
   motionEls(slide).forEach(el => {
@@ -3142,6 +3625,8 @@ function playAuto(slide) {
       later(d, () => emphasize(el)); end = Math.max(end, d + 900);
     }
   });
+  // 단계도 등장 효과도 없는 위젯은 슬라이드에 들어오면 바로 움직인다 (챕터 등)
+  widgetsOf(slide).forEach(w => { if (wOf(w) && !isEntrance(w)) end = Math.max(end, wPlay(w, T(num(w.dataset.delay)), strength())); });
   return end;
 }
 function doStep(slide, s) {
@@ -3150,21 +3635,29 @@ function doStep(slide, s) {
     if (stepVal(el.dataset.step) === s && isEntrance(el)) end = Math.max(end, enter(el));
     if (stepVal(el.dataset.emphasisStep) === s) end = Math.max(end, emphasize(el));
     if (stepVal(el.dataset.exitStep) === s) end = Math.max(end, exitEl(el));
+    if (stepVal(el.dataset.interactStep) === s) end = Math.max(end, stepInteract(el, true));
   });
   return end;
 }
 function revertStep(slide, s) {
   motionEls(slide).forEach(el => {
+    if (stepVal(el.dataset.interactStep) === s) stepInteract(el, false);
     if (stepVal(el.dataset.exitStep) === s) {
       el.getAnimations().forEach(a => { if (!isCssAnim(a)) a.cancel(); });
       el.classList.remove('hz-gone', 'hz-struck');
       $$(':scope > .hz-fx-strike', el).forEach(n => n.remove());
     }
     if (stepVal(el.dataset.emphasisStep) === s) { removeEmphasis(el); clearSpot(); }
+    if (stepVal(el.dataset.step) === s && isEntrance(el) && wOf(el)) { resetWidget(el); if (!keepVisible(el)) el.classList.add('hz-pre'); return; }
+    if (stepVal(el.dataset.step) === s && isEntrance(el) && isCard(el)) {
+      el.getAnimations({ subtree: true }).forEach(a => { if (!isCssAnim(a)) a.cancel(); });
+      $$('[data-hz-runtime]:not([data-hz-runtime="w"])', el).forEach(n => n.remove());
+      el.classList.add('hz-locked'); return;
+    }
     if (stepVal(el.dataset.step) === s && isEntrance(el)) {
       el.getAnimations({ subtree: true }).forEach(a => { if (!isCssAnim(a)) a.cancel(); });
       [...tweens].forEach(t => { if (el.contains(t.el)) t.cancel(); });
-      $$('[data-hz-runtime]', el).forEach(n => { if (!n.matches('.hz-cover,.hz-hint')) n.remove(); });
+      $$('[data-hz-runtime]', el).forEach(n => { if (!n.matches('.hz-cover,.hz-hint,[data-hz-runtime="w"]') && !n.closest('[data-hz-runtime="w"]')) n.remove(); });
       unwrapIn(el); restoreCounts(el); removeEmphasis(el); $$('[data-emphasis]', el).forEach(removeEmphasis);
       if (el.dataset.anim === 'stagger') [...el.children].forEach(c => { if (!hasStep(c) && !c.hasAttribute('data-hz-runtime')) c.classList.add('hz-pre'); });
       else el.classList.add('hz-pre');
@@ -3173,9 +3666,67 @@ function revertStep(slide, s) {
 }
 function cleanupSlide(slide) {
   if (!slide) return;
+  $$('video', slide).forEach(v => { try { if (!v.paused) v.pause(); } catch (e) { /* 영상 없음 */ } }); // 슬라이드를 떠나면 영상은 멈춘다 (§6.3)
   stopAmbient(slide);
   cleanEl(slide);
 }
+
+/* ------------------------------------------------------------------ */
+/* 웹 화면 넣기 (§6.4): data-embed="https://주소"인 상자는 그 슬라이드를 보는 동안에만 웹 화면(iframe)을 연다  */
+/* 주소 속 {이름}은 처음 한 번 입력받아 이 브라우저에만 저장한다(파일에는 남지 않는다)                     */
+/* ------------------------------------------------------------------ */
+const embedNames = url => [...new Set((url.match(/\{([^}]+)\}/g) || []).map(s => s.slice(1, -1)))];
+function closeEmbeds() { $$('#deck .hz-embed, #deck .hz-embed-form').forEach(n => n.remove()); }
+function openEmbeds(slide) {
+  closeEmbeds();
+  if (!slide || IS_PW || editing || navigator.onLine === false) return;
+  $$('[data-embed]', slide).forEach(box => {
+    const url = box.dataset.embed || '';
+    if (!/^https:\/\//.test(url)) return;
+    const sec = store.get('secrets', {}) || {};
+    const miss = embedNames(url).filter(n => !sec[n]);
+    ensureHost(box);
+    if (miss.length) { box.appendChild(embedForm(miss[0], box.offsetHeight < 240 || box.offsetWidth < 420)); return; }
+    const src = url.replace(/\{([^}]+)\}/g, (m, n) => encodeURIComponent(sec[n]));
+    box.appendChild(h('iframe', { class: 'hz-embed', 'data-hz-runtime': '', src, title: box.dataset.embedTitle || '웹 화면', allow: 'clipboard-write' }));
+  });
+}
+function embedForm(name, small) {
+  const inp = h('input', { type: 'password', placeholder: name, autocomplete: 'off', 'aria-label': name });
+  const save = () => {
+    const v = inp.value.trim(); if (!v) { inp.focus(); return; }
+    const sec = store.get('secrets', {}) || {}; sec[name] = v; store.set('secrets', sec);
+    toast(`‘${name}’ 저장했어요 · 이 컴퓨터 브라우저에만 있어요`, 2400);
+    openEmbeds(slides[cur]);
+  };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); save(); } });
+  // 작은 상자는 한 줄 이름 + 입력 칸만 (저장되는 곳은 저장 뒤 알림으로 알려 준다)
+  return h('form', { class: 'hz-embed-form' + (small ? ' hz-small' : ''), 'data-hz-runtime': '', onsubmit: e => { e.preventDefault(); save(); } },
+    h('b', { class: 'hz-ef-t' }, small ? `‘${name}’ 한 번만` : `‘${name}’ 한 번만 넣어 주세요`),
+    small ? null : h('small', { class: 'hz-ef-s' }, '이 컴퓨터 브라우저에만 저장되고 파일에는 남지 않아요'),
+    h('span', { class: 'hz-ef-row' }, inp, h('button', { class: 'hz-b', type: 'submit' }, '저장')));
+}
+// 웹 화면이 보내는 이동 키·값 오류 (이 슬라이드에서 연 웹 화면과 그 안쪽 화면이 보낸 것만 받는다)
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (IS_PW || !d || typeof d !== 'object' || (d.hz !== 'embed-key' && d.hz !== 'embed-secret-bad')) return;
+  const frames = $$('#deck .hz-embed').map(f => f.contentWindow);
+  let w = e.source, mine = false;
+  for (let i = 0; i < 6 && w && !mine; i++) { mine = frames.includes(w); try { if (w === w.parent) break; w = w.parent; } catch (err) { break; } }
+  if (!mine) return;
+  if (d.hz === 'embed-secret-bad') {
+    const sec = store.get('secrets', {}) || {}; delete sec[String(d.name)]; store.set('secrets', sec);
+    toast(`‘${d.name}’이(가) 맞지 않아요 · 다시 넣어 주세요`, 3000); openEmbeds(slides[cur]); return;
+  }
+  try { window.focus(); } catch (err) { /* 무시 */ }
+  if (editing || modalOpen()) return;
+  const k = String(d.key);
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Spacebar', 'Enter'].includes(k)) next();
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) prev();
+  else if (k === 'Home') go(nextIndexFrom(-1, 1));
+  else if (k === 'End') go(nextIndexFrom(slides.length, -1));
+});
+function nextIndexFrom(i, d) { for (i += d; i >= 0 && i < slides.length; i += d) if (!slides[i].hasAttribute('data-hidden')) return i; return cur; }
 
 /* ------------------------------------------------------------------ */
 /* 이동                                                                */
@@ -3187,7 +3738,7 @@ function go(n, o = {}) {
   const same = from === to;
   if (same && !o.force) return;
   const dir = o.dir || (n >= cur ? 1 : -1);
-  finishAll(); clearSpot(); closeZoom(); hideTips(); fxLayer.innerHTML = '';
+  finishAll(); clearSpot(); closeZoom(); hideTips(); fxLayer.innerHTML = ''; closeEmbeds();
   if (boardMode) setBoard(false);
   const token = ++navToken;
   cleanupSlide(to);
@@ -3200,6 +3751,8 @@ function go(n, o = {}) {
   const forward = dir > 0 && !o.final;
   if (forward) setInitial(to); else { finalPre(to); stepIdx = steps.length; }
   armInteractions(to);
+  if (!forward) motionEls(to).forEach(el => { if (!isNaN(stepVal(el.dataset.interactStep))) stepInteract(el, true, true); }); // 뒤로 오면 끝난 모습
+  openEmbeds(to);
   startAmbient(to);
   const type = o.instant ? 'none' : (dir > 0 ? (to.dataset.transition || deck.dataset.transition || 'fade') : ((from && from.dataset.transition) || deck.dataset.transition || 'fade'));
   transit(same ? null : from, to, type, dir, () => {
@@ -3218,8 +3771,10 @@ function afterNav() {
 }
 function next() {
   if (modalOpen()) return;
+  if (blankMode) return setBlank(null); // 가린 화면은 먼저 걷는다
   if (boardMode) return boardNav(1);
   if (editing) return go(nextIndex(1), { instant: true });
+  if (zoomed) { toggleZoom(zoomed); return; } // 크게 보기 중이면 먼저 원래 크기로 (리모컨 강의, §3.1)
   finishAll(); clearSpot(); closeZoom(); hideTips();
   if (stepIdx < steps.length) { doStep(slides[cur], steps[stepIdx++]); updateChrome(); return; }
   const n = nextIndex(1);
@@ -3227,6 +3782,7 @@ function next() {
 }
 function prev() {
   if (modalOpen()) return;
+  if (blankMode) return setBlank(null);
   if (boardMode) return boardNav(-1);
   if (editing) return go(nextIndex(-1), { instant: true });
   finishAll(); clearSpot(); closeZoom(); hideTips();
@@ -3377,26 +3933,39 @@ function laserMove(p) {
   if (!laserRaf) laserRaf = requestAnimationFrame(laserFrame);
 }
 function laserFrame(now) {
-  const life = 380;
-  laserPts = laserPts.filter(q => now - q.t < life);
+  // 레이저: 빨간 점 하나 + 매끈하게 가늘어지는 꼬리 한 줄 (§3.2). 설정에서 꼬리를 끌 수 있다
+  const life = 200, trail = S.laserTrail !== false;
+  laserPts = trail ? laserPts.filter(q => now - q.t < life) : [];
   zctx.setTransform(1, 0, 0, 1, 0, 0); zctx.clearRect(0, 0, laserC.width, laserC.height);
   zctx.setTransform(inkR, 0, 0, inkR, 0, 0); zctx.lineCap = 'round'; zctx.lineJoin = 'round';
-  for (let i = 1; i < laserPts.length; i++) {
-    const a = laserPts[i - 1], b = laserPts[i], k = 1 - (now - b.t) / life;
-    zctx.strokeStyle = `rgba(255,40,40,${(k * 0.75).toFixed(3)})`; zctx.lineWidth = 3 + 9 * k;
-    zctx.beginPath(); zctx.moveTo(a.x, a.y); zctx.lineTo(b.x, b.y); zctx.stroke();
+  const pts = laserPts.length > 1 ? laserPts : [];
+  if (pts.length > 1) {
+    // 왼쪽·오른쪽 가장자리를 구해 하나의 채운 도형으로 그린다 (막대를 겹쳐 그리지 않아 점이 생기지 않는다)
+    const L = [], R = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+      const w = 7 * (i / (pts.length - 1));
+      L.push([pts[i].x - dy * w, pts[i].y + dx * w]); R.push([pts[i].x + dy * w, pts[i].y - dx * w]);
+    }
+    const g = zctx.createLinearGradient(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y);
+    g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(1, 'rgba(255,40,40,.7)');
+    zctx.fillStyle = g; zctx.beginPath(); zctx.moveTo(L[0][0], L[0][1]);
+    for (let i = 1; i < L.length; i++) zctx.lineTo(L[i][0], L[i][1]);
+    for (let i = R.length - 1; i >= 0; i--) zctx.lineTo(R[i][0], R[i][1]);
+    zctx.closePath(); zctx.fill();
   }
-  const idle = now - laserLast, show = laserHead && tool === 'laser' && idle < 2600;
+  const idle = now - laserLast, show = laserHead && tool === 'laser' && idle < 1300;
   if (show) {
-    zctx.globalAlpha = idle > 2000 ? 1 - (idle - 2000) / 600 : 1;
-    zctx.shadowColor = 'rgba(255,30,30,.9)'; zctx.shadowBlur = 26; zctx.fillStyle = '#ff2a2a';
-    zctx.beginPath(); zctx.arc(laserHead.x, laserHead.y, 11, 0, 6.283); zctx.fill();
-    zctx.shadowBlur = 0; zctx.fillStyle = 'rgba(255,255,255,.9)';
-    zctx.beginPath(); zctx.arc(laserHead.x, laserHead.y, 4, 0, 6.283); zctx.fill(); zctx.globalAlpha = 1;
+    zctx.globalAlpha = idle > 1000 ? 1 - (idle - 1000) / 300 : 1;
+    zctx.shadowColor = 'rgba(255,30,30,.75)'; zctx.shadowBlur = 18; zctx.fillStyle = '#ff2a2a';
+    zctx.beginPath(); zctx.arc(laserHead.x, laserHead.y, 9, 0, 6.283); zctx.fill();
+    zctx.shadowBlur = 0; zctx.globalAlpha = 1;
   }
   if (laserPts.length || show) laserRaf = requestAnimationFrame(laserFrame);
   else { laserRaf = 0; zctx.setTransform(1, 0, 0, 1, 0, 0); zctx.clearRect(0, 0, laserC.width, laserC.height); }
 }
+
 
 input.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -3500,7 +4069,7 @@ const fmtMs = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Strin
 function tmText() {
   if (TM.mode === 'up') return fmtMs(tmNow());
   const left = S.timerMin * 60000 - tmNow();
-  if (left <= 0 && TM.run && !TM.warned) { TM.warned = true; toast('시간이 다 됐어요', 2500); }
+  if (left <= 0 && TM.run && !TM.warned) { TM.warned = true; TM.shown = true; toast('시간이 다 됐어요', 2500); Sound.play('end'); }
   return fmtMs(left);
 }
 function renderTimer() {
@@ -3508,6 +4077,7 @@ function renderTimer() {
   timerEl.classList.toggle('hz-timeup', TM.mode === 'down' && S.timerMin * 60000 - tmNow() <= 0);
   const b = $('b', timerEl); if (b) b.textContent = tmText();
   const pc = $('.hz-pclock', presenterCol); if (pc) pc.textContent = tmText();
+  pwSendSoon();
 }
 function buildTimer() {
   timerEl.innerHTML = '';
@@ -3520,7 +4090,7 @@ function buildTimer() {
 }
 function tmToggle() {
   if (TM.run) { TM.acc = tmNow(); TM.run = false; clearInterval(TM.iv); }
-  else { TM.t0 = Date.now(); TM.run = true; TM.iv = setInterval(renderTimer, 250); }
+  else { TM.t0 = Date.now(); TM.run = true; TM.iv = setInterval(renderTimer, 250); Sound.prime(); }
   buildTimer();
 }
 function tmReset() { TM.acc = 0; TM.t0 = Date.now(); TM.warned = false; buildTimer(); }
@@ -3645,9 +4215,9 @@ function renderColorPop() {
 /* ------------------------------------------------------------------ */
 let modalClose = null;
 const modalOpen = () => modalWrap.classList.contains('hz-show');
-function openModal(title, body, actions) {
+function openModal(title, body, actions, cls = '') {
   closeModal(); closePops();
-  const m = h('div', { class: 'hz-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
+  const m = h('div', { class: 'hz-modal ' + cls, role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
   m.append(h('h2', {}, title), ...[].concat(body));
   if (actions) m.append(h('div', { class: 'hz-modal-actions' }, actions));
   modalWrap.innerHTML = ''; modalWrap.appendChild(m); modalWrap.classList.add('hz-show');
@@ -3680,7 +4250,9 @@ function openHelp() {
     rows([['메뉴 버튼 (왼쪽 위)', '모든 기능 · 슬라이드 목록 · 설정'], ['필통 손잡이', '끌어서 옮기기 · 두 번 누르면 가로/세로'], ['필통 끝 버튼', '필통 접기 (동그란 버튼을 누르면 펼침)'], ['화면 양옆 화살표', '이전 / 다음 (마우스를 움직이면 보여요)']]),
     h('h3', {}, '발표'),
     rows([[K('→ Space PageDown'), '다음 (단계 → 슬라이드)'], [K('← PageUp'), '이전'], [K('Home End'), '처음 / 끝'], ['숫자 + ' + K('Enter'), '번호로 이동'],
-      [K('O'), '목차'], [K('F'), '전체 화면'], [K('B'), '슬라이드 ↔ 칠판'], [K('T'), '타이머'], [K('G'), '축하 효과'], [K('R'), '모션 다시 보기'], [K('?'), '이 도움말']]),
+      [K('O'), '목차'], [K('F'), '전체 화면'], [K('B'), '슬라이드 ↔ 칠판'], [K('T'), '타이머'], [K('R'), '랜덤 뽑기 (Space·Enter: 다시 뽑기)'],
+      [K('.') + ' / ' + K(','), '검은 화면 / 흰 화면 (한 번 더: 돌아오기)'], [K('G'), '축하 효과'], [K('A'), '가리개 모두 열기·가리기 (지금 장)'], [K('M'), '효과음 켜기·끄기 (타이머·뽑기에만)'],
+      [K('S'), '발표자 창 (새 창에 다음 슬라이드·노트·타이머)'], [K('I'), '그림 넣기 (그림 자리에 사진 넣기)'], [K('?'), '이 도움말']]),
     h('h3', {}, '필기'),
     rows([[K('V') + ' 또는 ' + K('Esc'), '손'], [K('P'), '펜'], [K('H'), '형광펜'], [K('E'), '지우개 (한 번 더: 획 ↔ 부분)'], [K('L'), '레이저'], [K('C'), '펜 색 바꾸기'],
       [K('Ctrl+Z'), '되돌리기'], [K('Ctrl+Shift+Z'), '다시 하기'], [K('X'), '이 장 지우기'], [K('Shift+X'), '전체 지우기']]),
@@ -3706,8 +4278,13 @@ function openSettings() {
       h('button', { class: 'hz-b', type: 'button', onclick: () => { S.caseAt = null; S.caseFolded = false; saveSettings(); applyCase(); toast('필통을 처음 위치로 옮겼어요'); } }, '처음 위치로')),
     segRow('넘김 화살표', '마우스를 움직이면 화면 양옆에 나와요', [[true, '보이기'], [false, '숨기기']], S.navArrows !== false, v => { S.navArrows = v; saveSettings(); applyNav(); }),
     segRow('전체 화면 페이지 꼬리표', '', [[true, '보이기'], [false, '숨기기']], S.pageInFull, v => { S.pageInFull = v; saveSettings(); root.classList.toggle('hz-nopage', !v); }),
+    segRow('레이저 꼬리', '레이저를 움직일 때 짧게 따라오는 꼬리', [[true, '켜기'], [false, '끄기']], S.laserTrail !== false, v => { S.laserTrail = v; saveSettings(); }),
+    segRow('효과음', '타이머가 끝날 때와 랜덤 뽑기에만 소리가 나요 (M)', [[true, '켜기'], [false, '끄기']], S.sound !== false, v => { S.sound = v; saveSettings(); }),
     segRow('카운트다운 기본 시간', '', [[5, '5분'], [10, '10분'], [15, '15분'], [30, '30분'], [50, '50분']], S.timerMin, v => { S.timerMin = v; saveSettings(); renderTimer(); })
   ];
+  const secNames = Object.keys(store.get('secrets', {}) || {});
+  if (secNames.length) rows.push(h('div', { class: 'hz-setting' }, h('div', {}, '웹 화면에 넣은 값', h('small', {}, secNames.join(', ') + ' · 이 브라우저에만 저장돼 있어요')),
+    h('button', { class: 'hz-b', type: 'button', onclick: () => { store.del('secrets'); closeModal(); toast('웹 화면에 넣은 값을 지웠어요'); openEmbeds(slides[cur]); } }, '지우기')));
   if (THEMES.length > 1) rows.splice(1, 0, segRow('테마', '덱 디자인이 제공하는 테마', [[null, '기본']].concat(THEMES.map(t => [t, { dark: '다크', light: '라이트' }[t] || t])), S.theme, v => { S.theme = v; saveSettings(); applyTheme(); }));
   openModal('설정', rows, [
     h('button', { class: 'hz-b', type: 'button', onclick: () => { closeModal(); openHelp(); } }, '단축키 보기'),
@@ -3725,12 +4302,42 @@ const thumbsList = h('div', { class: 'hz-thumbs-list' });
 const thumbsTools = h('div', { class: 'hz-thumbs-tools' });
 drSlides.append(thumbsTools, thumbsList);
 const thumbsOpen = () => drawerOpen() && drawerTab === 'slides';
-function miniOf(slide) {
+// 화면에 붙이지 않은 복사본: 영상·소리 주소를 빼서 파일을 다시 불러오지 않게 한다
+function inertClone(el) {
+  const t = doc.createElement('template'); t.innerHTML = el.outerHTML;
+  const c = t.content.firstElementChild;
+  $$('video[src],audio[src],source[src]', c).forEach(v => v.removeAttribute('src'));
+  cleanTree(c, true);
+  return doc.importNode(c, true);
+}
+// upto: 몇 단계까지 진행한 모습인지 (생략하면 모든 단계가 끝난 모습)
+function miniOf(slide, upto) {
   const mini = h('div', { class: 'hz-mini' });
-  const c = slide.cloneNode(true);
-  cleanTree(c); c.querySelectorAll('.notes').forEach(n => n.remove());
+  const c = inertClone(slide);
+  $$('.notes', c).forEach(n => n.remove());
+  decorateIn(c);
+  if (upto != null) {
+    const done = new Set(stepsOf(c).slice(0, upto));
+    motionEls(c).forEach(el => {
+      const sv = stepVal(el.dataset.step), xv = stepVal(el.dataset.exitStep);
+      if (!isNaN(sv) && isEntrance(el) && !done.has(sv)) {
+        if (isCard(el)) el.classList.add('hz-locked');
+        else if (wOf(el) && keepVisible(el)) wInit(el);
+        else el.style.visibility = 'hidden';
+      }
+      if (!isNaN(xv) && done.has(xv) && el.dataset.exit !== 'strike') el.style.visibility = 'hidden';
+    });
+  }
   mini.appendChild(c);
   return mini;
+}
+const notesText = s => { const n = s && $(':scope > .notes', s); return n ? n.textContent.split('\n').map(l => l.trim()).join('\n').trim() : ''; };
+// 다음에 무엇이 보이는지: 남은 단계가 있으면 이 슬라이드의 다음 단계, 없으면 다음 슬라이드
+function nextView(i, st, nSteps) {
+  if (st < nSteps) return { slide: slides[i], upto: st + 1, label: `다음 클릭 · 단계 ${st + 1} / ${nSteps}` };
+  let j = i + 1; while (j < slides.length && slides[j].hasAttribute('data-hidden')) j++;
+  if (j < slides.length) return { slide: slides[j], upto: 0, label: `다음 슬라이드 · ${j + 1}. ${slides[j].dataset.title || ''}` };
+  return { slide: null, upto: 0, label: '마지막 슬라이드예요' };
 }
 let dragFrom = -1;
 function renderThumbs() {
@@ -3810,20 +4417,297 @@ function toggleView() {
   toast(S.view === 'presenter' ? '발표자 보기: 다음 슬라이드·노트·타이머' : '기본 보기');
 }
 function renderPresenter() {
-  if (S.view !== 'presenter') return;
+  if (S.view !== 'presenter' || IS_PW) return;
   presenterCol.innerHTML = '';
-  const ni = nextIndex(1), nextSlide = ni !== cur ? slides[ni] : null;
+  const nv = editing ? { slide: null, label: '편집 중' } : nextView(cur, stepIdx, steps.length);
   const box = h('div', { class: 'hz-pnext' });
-  if (nextSlide) {
-    const mini = miniOf(nextSlide);
+  if (nv.slide) {
+    const mini = miniOf(nv.slide, nv.upto);
     box.appendChild(mini);
     requestAnimationFrame(() => { mini.style.transform = `scale(${box.clientWidth / W})`; });
-  } else box.appendChild(h('div', { style: 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--hz-sub)' }, '마지막 슬라이드'));
-  const notes = $(':scope > .notes', slides[cur]);
+  } else box.appendChild(h('div', { style: 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--hz-sub)' }, nv.label));
   presenterCol.append(
-    h('div', { class: 'hz-pcard' }, h('h4', {}, '다음 슬라이드' + (nextSlide ? ` · ${ni + 1}. ${nextSlide.dataset.title || ''}` : '')), box),
-    h('div', { class: 'hz-pcard', style: 'flex:1;min-height:120px' }, h('h4', {}, '발표자 노트'), h('div', { class: 'hz-pnotes' }, notes ? notes.textContent.trim() : '노트가 없어요.')),
+    h('div', { class: 'hz-pcard' }, h('h4', {}, nv.label), box),
+    h('div', { class: 'hz-pcard', style: 'flex:1;min-height:120px' }, h('h4', {}, '발표자 노트'), h('div', { class: 'hz-pnotes' }, notesText(slides[cur]) || '노트가 없어요.')),
     h('div', { class: 'hz-pcard' }, h('h4', {}, '타이머 (T)'), h('div', { class: 'hz-pclock' }, tmText())));
+}
+
+/* ------------------------------------------------------------------ */
+/* 효과음 (타이머 종료·랜덤 뽑기에만, 파일 없이 Web Audio로)           */
+/* ------------------------------------------------------------------ */
+const Sound = {
+  ctx: null,
+  prime() {
+    if (S.sound === false) return null;
+    try {
+      if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; this.ctx = new AC(); }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) { this.ctx = null; }
+    return this.ctx;
+  },
+  play(name) {
+    const a = this.prime(); if (!a) return;
+    try {
+      const t = a.currentTime;
+      const tone = (f, s, d, type, v) => {
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = type; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + s); g.gain.linearRampToValueAtTime(v, t + s + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + s + d);
+        o.connect(g); g.connect(a.destination); o.start(t + s); o.stop(t + s + d + 0.05);
+      };
+      if (name === 'tick') tone(1250, 0, 0.035, 'square', 0.03);
+      else if (name === 'win') [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.075, 0.5, 'triangle', 0.12));
+      else if (name === 'end') [0, 0.42, 0.84].forEach(s => tone(880, s, 0.3, 'square', 0.08));
+    } catch (e) { /* 소리를 낼 수 없는 환경 */ }
+  }
+};
+function toggleSound() { S.sound = S.sound === false; saveSettings(); toast(S.sound ? '효과음 켜짐 · 타이머 종료와 뽑기에만 소리가 나요' : '효과음 꺼짐'); if (S.sound) Sound.prime(); }
+
+/* ------------------------------------------------------------------ */
+/* 화면 가리기 (. 검은 화면 · , 흰 화면)                               */
+/* ------------------------------------------------------------------ */
+let blankMode = null;
+function setBlank(m) {
+  blankMode = m && blankMode !== m ? m : null;
+  blankEl.className = 'hz-blank' + (blankMode ? ' hz-show hz-' + blankMode : '');
+  root.classList.toggle('hz-blanked', !!blankMode);
+  if (blankMode) closePops();
+  updateChrome();
+}
+blankEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); suppressClick = true; setBlank(null); });
+
+/* ------------------------------------------------------------------ */
+/* 랜덤 뽑기 (R)                                                       */
+/* ------------------------------------------------------------------ */
+const PK = { ui: null, spinning: false, hist: (() => { const v = store.get('picks', []); return Array.isArray(v) ? v : []; })() };
+const pkLines = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
+function pickerSets() {
+  const out = [];
+  $$('script.hz-picker', deck).forEach(sc => {
+    try {
+      const o = JSON.parse(sc.textContent || '{}');
+      for (const k in o) if (Array.isArray(o[k])) out.push([k, o[k].map(v => String(v).trim()).filter(Boolean).join('\n')]);
+    } catch (e) { console.warn('[HTMLzip] 뽑기 목록(script.hz-picker)을 읽지 못했어요', e); }
+  });
+  return out;
+}
+function openPicker() {
+  if (editing) return;
+  const sets = pickerSets();
+  if (S.pickList == null) { S.pickList = sets.length ? sets[0][1] : '1번\n2번\n3번\n4번\n5번'; S.pickSet = sets.length ? sets[0][0] : null; saveSettings(); }
+  const disp = h('div', { class: 'hz-pk-disp', 'aria-live': 'polite' }, PK.last || '?');
+  const count = h('small', { class: 'hz-pk-count' });
+  const ta = h('textarea', { class: 'hz-pk-ta', spellcheck: 'false', 'aria-label': '뽑을 목록 (한 줄에 하나)' });
+  ta.value = S.pickList;
+  const setsBox = h('div', { class: 'hz-pk-sets' });
+  const histBox = h('div', { class: 'hz-pk-hist' });
+  const renderCount = () => { count.textContent = `${pkLines(ta.value).length}개`; };
+  const renderSets = () => {
+    setsBox.innerHTML = '';
+    sets.forEach(([name, list]) => setsBox.appendChild(h('button', {
+      type: 'button', class: 'hz-chip' + (S.pickSet === name && ta.value === list ? ' hz-sel' : ''),
+      onclick: () => { ta.value = list; S.pickList = list; S.pickSet = name; saveSettings(); renderSets(); renderCount(); }
+    }, name)));
+  };
+  const renderHist = () => {
+    histBox.innerHTML = '';
+    if (!PK.hist.length) { histBox.appendChild(h('span', { class: 'hz-pk-none' }, '아직 뽑은 기록이 없어요')); return; }
+    PK.hist.slice(0, 16).forEach(x => histBox.appendChild(h('span', { class: 'hz-chip hz-chip-s' }, x)));
+  };
+  ta.addEventListener('input', () => { S.pickList = ta.value; saveSettings(); renderSets(); renderCount(); });
+  const rm = h('input', { type: 'checkbox' }); rm.checked = !!S.pickRemove;
+  rm.addEventListener('change', () => { S.pickRemove = rm.checked; saveSettings(); });
+  const goBtn = h('button', { type: 'button', class: 'hz-b hz-primary hz-pk-go', onclick: () => pkSpin() });
+  goBtn.innerHTML = icon('dice') + '<span>뽑기</span>';
+  PK.ui = { disp, ta, renderHist, renderCount, goBtn };
+  renderSets(); renderHist(); renderCount();
+  const body = h('div', { class: 'hz-pk' },
+    h('div', { class: 'hz-pk-main' }, disp, goBtn,
+      h('div', { class: 'hz-pk-hh' }, h('b', {}, '최근 기록'), h('button', { type: 'button', class: 'hz-mini-btn', onclick: () => { PK.hist = []; store.set('picks', []); renderHist(); } }, '기록 지우기')),
+      histBox),
+    h('div', { class: 'hz-pk-side' },
+      sets.length ? h('div', {}, h('b', {}, '목록 묶음'), setsBox) : null,
+      h('div', { class: 'hz-pk-hh' }, h('b', {}, '뽑을 목록 · 한 줄에 하나'), count), ta,
+      h('label', { class: 'hz-pk-opt' }, rm, '뽑힌 항목은 목록에서 빼기'),
+      h('p', { class: 'hz-pk-tip' }, 'Space나 Enter를 누르면 다시 뽑아요 · 효과음은 M으로 켜고 꺼요')));
+  openModal('랜덤 뽑기', [body], [h('button', { class: 'hz-b', type: 'button', onclick: () => closeModal() }, '닫기')], 'hz-wide')
+    .then(() => { PK.ui = null; PK.spinning = false; updateChrome(); });
+  updateChrome();
+}
+function pkSpin() {
+  const u = PK.ui;
+  if (!u || PK.spinning) return;
+  const items = pkLines(u.ta.value);
+  if (!items.length) { toast('목록이 비어 있어요'); return; }
+  const fin = items[(Math.random() * items.length) | 0];
+  PK.spinning = true; u.disp.classList.remove('hz-win'); u.goBtn.disabled = true;
+  const total = strength() === 'off' ? 0 : 2300, t0 = performance.now();
+  let gap = 45, last = '';
+  const done = () => {
+    PK.spinning = false; u.goBtn.disabled = false;
+    if (PK.ui !== u) return;
+    u.disp.textContent = fin; u.disp.classList.add('hz-win'); PK.last = fin;
+    Sound.play('win');
+    if (strength() !== 'off') u.disp.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.06)', offset: .7 }, { transform: 'none' }], { duration: 520, easing: EASE_BACK });
+    PK.hist.unshift(fin); PK.hist = PK.hist.slice(0, 30); store.set('picks', PK.hist); u.renderHist();
+    if (S.pickRemove) {
+      const arr = u.ta.value.split('\n'), k = arr.findIndex(x => x.trim() === fin);
+      if (k >= 0) { arr.splice(k, 1); u.ta.value = arr.join('\n'); S.pickList = u.ta.value; saveSettings(); u.renderCount(); }
+    }
+    pwSendSoon();
+  };
+  const tick = () => {
+    if (PK.ui !== u) { PK.spinning = false; return; }
+    if (performance.now() - t0 >= total) { done(); return; }
+    let p = items[(Math.random() * items.length) | 0];
+    if (items.length > 1) while (p === last) p = items[(Math.random() * items.length) | 0];
+    last = p; u.disp.textContent = p; Sound.play('tick');
+    gap *= 1.11; setTimeout(tick, gap);
+  };
+  tick();
+}
+
+/* ------------------------------------------------------------------ */
+/* 발표자 창 (S): 같은 컴퓨터의 두 창끼리 postMessage로 연결            */
+/* ------------------------------------------------------------------ */
+const PW = { win: null, raf: 0, full: false, beat: 0 };
+const pwOpen = () => !!PW.win && !PW.win.closed;
+function openPW() {
+  if (IS_PW) return;
+  if (pwOpen()) { try { PW.win.focus(); } catch (e) { /* 무시 */ } toast('발표자 창이 이미 열려 있어요'); return; }
+  let w = null;
+  try {
+    const u = new URL(location.href); u.hash = ''; u.search = '?hz-presenter';
+    w = window.open(u.href, 'hz-pw-' + DECK_ID.replace(/[^\w-]/g, ''), 'popup,width=1280,height=820');
+  } catch (e) { w = null; }
+  if (!w) {
+    openModal('발표자 창을 열지 못했어요', [h('p', {}, '브라우저가 새 창(팝업)을 막았어요. 이렇게 허용해 주세요.'),
+      h('ol', { class: 'hz-steps' }, h('li', {}, '주소창 오른쪽 끝의 팝업 차단 표시를 눌러요.'), h('li', {}, '‘이 사이트의 팝업 항상 허용’을 고르고 완료를 눌러요.'), h('li', {}, '다시 S 키나 메뉴의 ‘발표자 창’을 눌러요.'))],
+    [h('button', { class: 'hz-b hz-primary', type: 'button', onclick: () => closeModal() }, '알겠어요')]);
+    return;
+  }
+  PW.win = w; PW.full = true;
+  toast('발표자 창을 열었어요 · 두 번째 화면으로 옮겨 쓰세요', 2800);
+  updateChrome();
+}
+function pwState() {
+  const s = slides[cur], v = visible();
+  return {
+    hz: 'state', deckId: DECK_ID, id: s ? s.dataset.id : null, cur, step: stepIdx, steps: steps.length,
+    vi: Math.max(0, v.indexOf(s)), total: v.length, board: boardMode, boardIdx, blank: blankMode, editing,
+    timer: { text: tmText(), run: TM.run, shown: TM.shown, mode: TM.mode }, pick: PK.last || null
+  };
+}
+function pwSend() {
+  if (!pwOpen()) return;
+  const m = pwState();
+  if (PW.full) { m.deck = cleanDeckHTML(); PW.full = false; }
+  try { PW.win.postMessage(m, '*'); } catch (e) { /* 무시 */ }
+}
+function pwSendSoon(full) {
+  if (IS_PW) return;
+  if (full) PW.full = true;
+  if (!pwOpen() || PW.raf) return;
+  PW.raf = requestAnimationFrame(() => { PW.raf = 0; pwSend(); });
+}
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (IS_PW || !d || typeof d !== 'object' || typeof d.hz !== 'string') return;
+  if (d.hz === 'pw-hello') {
+    if (d.deckId !== DECK_ID) return;
+    PW.win = e.source; PW.full = true; pwSend(); updateChrome(); return;
+  }
+  if (!PW.win || e.source !== PW.win) return;
+  if (d.hz === 'pw-nav') { if (editing || modalOpen()) return; if (d.dir > 0) next(); else prev(); }
+  else if (d.hz === 'pw-timer') { if (d.cmd === 'reset') tmReset(); else if (!TM.shown) toggleTimer(); else tmToggle(); updateChrome(); }
+  else if (d.hz === 'pw-blank') setBlank(d.mode || null);
+  else if (d.hz === 'pw-bye') { PW.win = null; updateChrome(); }
+});
+setInterval(() => { if (pwOpen()) pwSend(); else if (PW.win) { PW.win = null; updateChrome(); } }, 2000);
+
+/* 발표자 창 쪽 화면 */
+function bootPW() {
+  root.classList.add('hz-pw');
+  doc.title = '발표자 창 · ' + doc.title;
+  let st = null, t0 = Date.now(), lastMsg = 0;
+  const opener = window.opener;
+  const send = m => { try { if (opener && !opener.closed) opener.postMessage(m, '*'); } catch (e) { /* 무시 */ } };
+  const B = (label, ic, fn, cls = '') => { const b = h('button', { type: 'button', class: 'hz-b ' + cls, onclick: fn }); b.innerHTML = (ic ? icon(ic) : '') + `<span>${label}</span>`; return b; };
+  const clock = h('b', { class: 'hz-pw-big' }), elapsed = h('b', { class: 'hz-pw-big' }), tmr = h('b', { class: 'hz-pw-big' }), cnt = h('b', { class: 'hz-pw-big' });
+  const curBox = h('div', { class: 'hz-pw-frame' }), nextBox = h('div', { class: 'hz-pw-frame' });
+  const curLbl = h('div', { class: 'hz-pw-lbl' }), nextLbl = h('div', { class: 'hz-pw-lbl' }), notes = h('div', { class: 'hz-pw-notes' });
+  const status = h('div', { class: 'hz-pw-status' });
+  const tmBtn = B('시작·멈춤', 'play', () => send({ hz: 'pw-timer', cmd: 'toggle' }));
+  const blankBtn = B('가리기', 'blank', () => send({ hz: 'pw-blank', mode: st && st.blank ? null : 'black' }));
+  const top = h('div', { class: 'hz-pw-top' },
+    h('div', { class: 'hz-pw-cell' }, h('small', {}, '지금 시각'), clock),
+    h('div', { class: 'hz-pw-cell' }, h('small', {}, '경과'), elapsed, h('button', { type: 'button', class: 'hz-mini-btn', onclick: () => { t0 = Date.now(); tick(); } }, '0으로')),
+    h('div', { class: 'hz-pw-cell' }, h('small', {}, '타이머 (T)'), tmr, tmBtn),
+    h('div', { class: 'hz-pw-cell' }, h('small', {}, '슬라이드'), cnt),
+    h('span', { class: 'hz-grow' }), blankBtn,
+    B('이전', 'prev', () => send({ hz: 'pw-nav', dir: -1 }), 'hz-pw-nav'), B('다음', 'next', () => send({ hz: 'pw-nav', dir: 1 }), 'hz-primary hz-pw-nav'));
+  const wrap = h('div', { id: 'hz-pw' }, top, status,
+    h('div', { class: 'hz-pw-body' },
+      h('div', { class: 'hz-pw-col hz-pw-main' }, curLbl, curBox),
+      h('div', { class: 'hz-pw-col' }, nextLbl, nextBox, h('div', { class: 'hz-pw-lbl' }, '발표자 노트'), notes)));
+  doc.body.appendChild(wrap);
+  const fit = (box, mini) => { mini.style.transform = `scale(${box.clientWidth / W})`; };
+  const put = (box, slide, upto, empty) => {
+    box.innerHTML = '';
+    if (!slide) { box.appendChild(h('div', { class: 'hz-pw-empty' }, empty)); return; }
+    const m = miniOf(slide, upto); box.appendChild(m); fit(box, m);
+  };
+  function tick() {
+    const d = new Date();
+    clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    elapsed.textContent = fmtMs(Date.now() - t0);
+    tmr.textContent = st && (st.timer.shown || st.timer.run) ? st.timer.text : '—';
+    const lost = !opener || opener.closed || (lastMsg && Date.now() - lastMsg > 6000);
+    status.textContent = !opener ? '발표 화면에서 S 키나 메뉴의 ‘발표자 창’으로 열어 주세요.' : lost ? '발표 화면과 연결이 끊겼어요. 발표 화면에서 S를 다시 눌러 주세요.' : '';
+    status.classList.toggle('hz-show', !!status.textContent);
+  }
+  function render() {
+    if (!st) return;
+    let i = slides.findIndex(s => s.dataset.id === st.id);
+    if (i < 0) i = clamp(st.cur, 0, slides.length - 1);
+    const s = slides[i];
+    curLbl.textContent = st.board ? `칠판 ${st.boardIdx + 1} 보는 중` : (st.editing ? '편집 중' : `지금 화면 · ${i + 1}. ${s ? s.dataset.title || '' : ''}` + (st.steps ? ` · 단계 ${st.step} / ${st.steps}` : ''));
+    put(curBox, st.board ? null : s, st.step, '칠판');
+    const nv = nextView(i, st.step, st.steps);
+    nextLbl.textContent = nv.label;
+    put(nextBox, nv.slide, nv.upto, '끝');
+    notes.textContent = notesText(s) || '노트가 없어요.';
+    cnt.textContent = `${st.vi + 1} / ${st.total}`;
+    blankBtn.classList.toggle('hz-primary', !!st.blank);
+    $('span', blankBtn).textContent = st.blank ? '가림 풀기' : '가리기';
+    tmBtn.innerHTML = icon(st.timer.run ? 'pause' : 'play') + `<span>${st.timer.run ? '멈춤' : '시작'}</span>`;
+    tick();
+  }
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.deckId !== DECK_ID) return;
+    if (d.hz === 'state-bye') { lastMsg = 1; tick(); return; }
+    if (d.hz !== 'state') return;
+    lastMsg = Date.now();
+    if (d.deck != null && d.deck !== PW.lastDeck) { PW.lastDeck = d.deck; deck.innerHTML = d.deck; scan(); }
+    st = d; render();
+  });
+  window.addEventListener('keydown', e => {
+    const k = e.key;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(ArrowRight|ArrowDown|PageDown| |Spacebar|Enter)$/.test(k)) { e.preventDefault(); send({ hz: 'pw-nav', dir: 1 }); }
+    else if (/^(ArrowLeft|ArrowUp|PageUp)$/.test(k)) { e.preventDefault(); send({ hz: 'pw-nav', dir: -1 }); }
+    else if (e.code === 'KeyT') send({ hz: 'pw-timer', cmd: 'toggle' });
+    else if (k === '.') send({ hz: 'pw-blank', mode: st && st.blank === 'black' ? null : 'black' });
+    else if (k === ',') send({ hz: 'pw-blank', mode: st && st.blank === 'white' ? null : 'white' });
+  });
+  window.addEventListener('resize', debounce(render, 120));
+  window.addEventListener('beforeunload', () => send({ hz: 'pw-bye' }));
+  setInterval(tick, 1000);
+  // 발표 화면이 새로 고쳐져도 다시 이어지도록, 소식이 없으면 인사를 다시 보낸다
+  setInterval(() => { if (!lastMsg || Date.now() - lastMsg > 3000) send({ hz: 'pw-hello', deckId: DECK_ID }); }, 1500);
+  send({ hz: 'pw-hello', deckId: DECK_ID });
+  tick();
 }
 
 /* ------------------------------------------------------------------ */
@@ -3839,7 +4723,8 @@ function updateChrome() {
   $$('[data-cmd]', ui).forEach(b => {
     const c = b.dataset.cmd;
     const on = c === tool || (c === 'board' && boardMode) || (c === 'view' && S.view === 'presenter') ||
-      (c === 'timer' && TM.shown) || (c === 'full' && full) || (c === 'edit' && editing);
+      (c === 'timer' && TM.shown) || (c === 'full' && full) || (c === 'edit' && editing) ||
+      (c === 'blank' && !!blankMode) || (c === 'pwin' && pwOpen());
     b.classList.toggle('hz-pressed', on);
   });
   $$('[data-cmd="eraser"]', ui).forEach(b => { b.title = '지우개 (E) · ' + (S.eraserMode === 'part' ? '부분 지우개' : '획 지우개') + ' · 한 번 더 누르면 방식 바꾸기'; });
@@ -3850,20 +4735,30 @@ function updateChrome() {
     b.classList.toggle('hz-warn', checkCount > 0);
     const l = $('.hz-lbl', b); if (l) l.textContent = checkCount > 0 ? `점검 ${checkCount}` : '점검';
   });
-  menuBtn.classList.toggle('hz-has-issue', checkCount > 0);
-  menuBtn.title = checkCount > 0 ? `메뉴 · 점검할 문제 ${checkCount}개` : '메뉴 (도구·슬라이드·설정)';
+  const phN = phEmptyCount();
+  $$('[data-cmd="photos"] .hz-lbl', ui).forEach(l => { l.textContent = phN ? `그림 넣기 ${phN}` : '그림 넣기'; });
+  const showIssue = checkCount > 0 && !checkHidden();
+  menuBtn.classList.toggle('hz-has-issue', showIssue);
+  menuBtn.title = showIssue ? `메뉴 · 점검할 문제 ${checkCount}개` : '메뉴 (도구·슬라이드·설정)';
+  pwSendSoon();
 }
 
 /* ------------------------------------------------------------------ */
 /* 정리·저장 (편집용 표시와 런타임 상태를 빼고 깨끗한 HTML로)          */
 /* ------------------------------------------------------------------ */
-function cleanTree(r) {
+// keepPh: 그림 자리표시를 그대로 둔다 (썸네일·점검용 복사본). 저장할 때는 원래 그림 주소로 되돌린다.
+function cleanTree(r, keepPh = false) {
   $$('[data-hz-runtime]', r).forEach(n => n.remove());
   unwrapIn(r); restoreCounts(r);
   [r, ...$$('*', r)].forEach(el => {
     if (!el.getAttribute) return;
+    if (!keepPh && el.hasAttribute('data-hz-src') && isPhSrc(el.getAttribute('src'))) {
+      const o = el.getAttribute('data-hz-src');
+      if (o) el.setAttribute('src', o); else el.removeAttribute('src');
+    }
     if (el.classList && el.classList.length) {
-      [...el.classList].forEach(c => { if (c.startsWith('hz-') && !(el.tagName === 'TEMPLATE' && c === 'hz-layout')) el.classList.remove(c); });
+      // 덱이 직접 쓰는 hz- 클래스(레이아웃 template, 뽑기 목록 script)는 남긴다
+      [...el.classList].forEach(c => { if (c.startsWith('hz-') && !(el.tagName === 'TEMPLATE' && c === 'hz-layout') && !(el.tagName === 'SCRIPT' && c === 'hz-picker')) el.classList.remove(c); });
       if (!el.classList.length) el.removeAttribute('class');
     }
     if (el.hasAttribute('contenteditable')) el.removeAttribute('contenteditable');
@@ -3871,14 +4766,27 @@ function cleanTree(r) {
   });
   return r;
 }
-function cleanDeckHTML() { return cleanTree(deck.cloneNode(true)).innerHTML; }
+// 화면에 붙지 않는 template 안에서 정리한다 (영상·그림 파일을 다시 불러오지 않게)
+function cleanHTML(html, pre) {
+  const t = doc.createElement('template'); t.innerHTML = html;
+  if (pre) pre(t.content);
+  cleanTree(t.content);
+  return t.innerHTML;
+}
+function cleanDeckHTML() { return cleanHTML(deck.innerHTML); }
+function attrsOf(el, fix) {
+  const tmp = doc.createElement('div');
+  [...el.attributes].forEach(a => tmp.setAttribute(a.name, a.value));
+  if (fix) fix(tmp);
+  cleanTree(tmp);
+  if (tmp.getAttribute('style') === '') tmp.removeAttribute('style');
+  return [...tmp.attributes].map(a => ` ${a.name}="${a.value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
+}
 function serialize() {
-  const clone = root.cloneNode(true);
-  $$('#hz-ui, #hz-runtime-style', clone).forEach(n => n.remove());
-  cleanTree(clone);
-  if (ORIG_THEME == null) clone.removeAttribute('data-theme'); else clone.setAttribute('data-theme', ORIG_THEME);
-  if (clone.getAttribute('style') === '') clone.removeAttribute('style');
-  return '<!DOCTYPE html>\n' + clone.outerHTML + '\n';
+  const head = cleanHTML(doc.head.innerHTML, f => $$('#hz-runtime-style', f).forEach(n => n.remove()));
+  const body = cleanHTML(doc.body.innerHTML, f => $$('#hz-ui', f).forEach(n => n.remove()));
+  const ha = attrsOf(root, t => { if (ORIG_THEME == null) t.removeAttribute('data-theme'); else t.setAttribute('data-theme', ORIG_THEME); });
+  return `<!DOCTYPE html>\n<html${ha}>\n<head>${head}</head>\n<body${attrsOf(doc.body)}>${body}</body>\n</html>\n`;
 }
 let fileHandle = null, dirty = false, draftWarned = false;
 async function save() {
@@ -3910,17 +4818,17 @@ let sel = [], innerSel = null, editingText = null, textBefore = null, liveBefore
 let clipboard = null, lastClipText = '', pasteHandled = false, previewing = false, previewToken = 0;
 const undoStack = [], redoStack = [];
 const snap = () => cleanDeckHTML();
-function markDirty() { dirty = true; saveDraft(); refreshThumbs(); runCheckSoon(); }
+function markDirty() { dirty = true; saveDraft(); refreshThumbs(); runCheckSoon(); pwSendSoon(true); }
 function changed(before) {
   if (before == null) return false;
   if (snap() === before) return false;
   undoStack.push(before); if (undoStack.length > 80) undoStack.shift(); redoStack.length = 0;
   markDirty(); return true;
 }
-function commit(fn) { const before = snap(); fn(); changed(before); renderSelBoxes(); renderProps(); }
+function commit(fn) { const before = snap(); fn(); if (slides[cur]) decorateIn(slides[cur]); changed(before); renderSelBoxes(); renderProps(); }
 function restoreDeck(html) {
   const id = slides[cur] && slides[cur].dataset.id;
-  finishAll(); deck.innerHTML = html; scan();
+  finishAll(); deck.innerHTML = html; scan(); slides.forEach(decorateIn);
   let n = slides.findIndex(s => s.dataset.id === id);
   if (n < 0) n = clamp(cur, 0, slides.length - 1);
   cur = n; steps = slides[cur] ? stepsOf(slides[cur]) : [];
@@ -4104,6 +5012,7 @@ function nudge(dx, dy) {
 /* 글자 고치기 */
 function startTextEdit(el, e) {
   if (!el || el.matches('img,svg,canvas,video') || (!el.textContent.trim() && el.querySelector('svg,img'))) return;
+  if (el.dataset.widget === 'autocomplete') { propsTab = 'motion'; renderProps(); toast('자동완성 문장은 오른쪽 ‘모션’ 탭의 위젯 칸에서 고쳐요', 2400); return; }
   stopTextEdit();
   textBefore = snap(); editingText = el;
   el.setAttribute('contenteditable', 'true');
@@ -4167,7 +5076,107 @@ async function insertImageFile(file, at) {
     selectEls([el]); toast('이미지를 넣었어요');
   } catch (e) { toast('이미지를 읽지 못했어요'); }
 }
-function replaceImage(img) { pickImage(async f => { try { const url = await readImage(f); commit(() => { img.src = url; }); } catch (e) { toast('이미지를 읽지 못했어요'); } }); }
+function replaceImage(img) { pickImage(async f => { try { const url = await readImage(f); commit(() => { img.removeAttribute('data-hz-src'); img.src = url; }); } catch (e) { toast('이미지를 읽지 못했어요'); } }); }
+/* 그림 넣기 창 (§6.3): 덱의 그림 자리를 한 창에 모아 사진을 넣는다. 편집 모드가 아니어도 된다 */
+function phSlots() { return slides.flatMap((s, i) => $$('img[data-placeholder]', s).map(img => ({ img, i, s }))); }
+function phEmpty(img) { return !img.getAttribute('src') || isPhSrc(img.getAttribute('src')); }
+function phEmptyCount() { return phSlots().filter(x => phEmpty(x.img)).length; }
+// 그림 상자 크기의 두 배(긴 변 최대 1920px)로 줄인다. 투명한 부분이 없으면 JPEG로 바꿔 파일을 가볍게 한다
+async function readImageFit(file, bw, bh) {
+  const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
+  if (/svg|gif/.test(file.type)) return url;
+  const img = await loadImg(url);
+  const nw = img.naturalWidth, nh = img.naturalHeight;
+  const tw = Math.max(bw || 960, 160) * 2, th = Math.max(bh || 540, 160) * 2;
+  const k = Math.min(1, Math.max(tw / nw, th / nh), 1920 / Math.max(nw, nh));
+  if (k >= 1 && file.size < 900 * 1024) return url;
+  const c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(nw * k)); c.height = Math.max(1, Math.round(nh * k));
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
+  let alpha = false;
+  if (file.type === 'image/png') {
+    const t = doc.createElement('canvas'); t.width = t.height = 48; const tg = t.getContext('2d'); tg.drawImage(c, 0, 0, 48, 48);
+    const d = tg.getImageData(0, 0, 48, 48).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { alpha = true; break; }
+  }
+  return alpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.85);
+}
+function setPhoto(img, url) {
+  const before = snap();
+  if (img.__hzOrig == null) img.__hzOrig = img.getAttribute('data-hz-src') || '';
+  img.removeAttribute('data-hz-src'); img.setAttribute('src', url);
+  changed(before); if (editing) { renderSelBoxes(); renderProps(); }
+}
+function clearPhoto(img) {
+  const before = snap(), orig = img.__hzOrig || '';
+  img.setAttribute('data-hz-src', orig); img.setAttribute('src', phSvg(img, orig));
+  changed(before); if (editing) { renderSelBoxes(); renderProps(); }
+}
+function phRow(img, i, s, render) {
+  const empty = phEmpty(img);
+  const terms = (img.dataset.search || '').split('|').map(t => t.trim()).filter(Boolean);
+  const link = (href, t) => h('a', { href, target: '_blank', rel: 'noopener' }, t);
+  const links = h('div', { class: 'hz-ph-links' },
+    terms.map(t => link('https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=' + encodeURIComponent(t), '위키미디어 공용 · ' + t)),
+    terms.length ? link('https://ko.wikipedia.org/w/index.php?search=' + encodeURIComponent(terms[0]), '위키백과 · ' + terms[0]) : null);
+  const drop = h('button', { class: 'hz-ph-drop' + (empty ? '' : ' hz-filled'), type: 'button', title: '사진을 끌어다 놓거나 눌러서 고르기', 'aria-label': `${i + 1}번 슬라이드 그림 넣기` });
+  if (empty) drop.innerHTML = icon('image') + '<span>사진을 끌어다 놓거나<br>눌러서 고르기</span>';
+  else drop.appendChild(h('img', { src: img.getAttribute('src'), alt: '' }));
+  const put = async f => {
+    if (!f || !/^image\//.test(f.type)) { toast('사진 파일만 넣을 수 있어요'); return; }
+    drop.classList.add('hz-busy');
+    try { setPhoto(img, await readImageFit(f, pxOf(img, 'width'), pxOf(img, 'height'))); toast(`${i + 1}번 슬라이드에 사진을 넣었어요`); }
+    catch (e) { toast('사진을 읽지 못했어요'); }
+    render();
+  };
+  drop.addEventListener('click', () => pickImage(put));
+  drop.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); drop.classList.add('hz-over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('hz-over'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault(); e.stopPropagation(); drop.classList.remove('hz-over');
+    const f = e.dataTransfer && [...e.dataTransfer.files].find(x => /^image\//.test(x.type)); put(f);
+  });
+  return h('div', { class: 'hz-ph-row' + (empty ? '' : ' hz-done') }, drop,
+    h('div', { class: 'hz-ph-info' },
+      h('p', { class: 'hz-ph-where' }, `${i + 1}번 · ${s.dataset.title || ''}` + (empty ? '' : ' · 넣음')),
+      h('p', { class: 'hz-ph-desc' }, img.dataset.placeholder || img.getAttribute('alt') || '그림'),
+      terms.length ? h('p', { class: 'hz-ph-terms' }, '검색어: ' + terms.join(' · ')) : null,
+      terms.length ? links : null,
+      h('div', { class: 'hz-ph-acts' },
+        h('button', { class: 'hz-b', type: 'button', onclick: () => { closeModal(); go(i, { final: true, force: true, instant: true }); } }, '이 장 보기'),
+        empty ? null : h('button', { class: 'hz-b', type: 'button', onclick: () => { clearPhoto(img); render(); } }, '빼기'))));
+}
+function openPhotos() {
+  if (IS_PW) return;
+  if (editingText) stopTextEdit();
+  hidePhBar(); if (!editing) closeDrawer();
+  const sum = h('p', { class: 'hz-ph-sum' });
+  const list = h('div', { class: 'hz-ph-list' });
+  const render = () => {
+    const slots = phSlots(), empty = slots.filter(x => phEmpty(x.img)).length;
+    sum.textContent = !slots.length ? '이 덱에는 그림 자리가 없어요. 그림은 편집 모드(Shift+E)에서 넣을 수 있어요.'
+      : empty ? `그림 자리 ${slots.length}곳 중 ${empty}곳이 비어 있어요. 칸마다 사진을 끌어다 놓거나 눌러서 골라요.`
+        : `그림 자리 ${slots.length}곳을 모두 채웠어요. 저장해야 파일에 남아요.`;
+    list.textContent = '';
+    slots.forEach(({ img, i, s }) => list.appendChild(phRow(img, i, s, render)));
+    updateChrome();
+  };
+  render();
+  openModal('그림 넣기', [sum, list,
+    h('p', { class: 'hz-ph-note' }, '교과서 사진은 우리 수업 안에서만 써요. 위키미디어 사진은 라이선스(퍼블릭 도메인·CC)를 확인하고 출처를 발표자 노트에 적어요. 사진은 그림 상자에 맞게 줄여 파일 안에 넣어요.')],
+  [h('button', { class: 'hz-b', type: 'button', onclick: () => closeModal() }, '닫기'),
+    h('button', { class: 'hz-b hz-primary', type: 'button', onclick: () => save() }, '저장 (Ctrl+S)')], 'hz-ph-modal');
+}
+let phBarT = 0;
+function hidePhBar() { clearTimeout(phBarT); phBar.classList.remove('hz-show'); }
+function showPhBar() {
+  const n = phEmptyCount();
+  if (!n || IS_PW || editing) return;
+  phBar.textContent = '';
+  phBar.append(h('span', {}, `그림 자리 ${n}곳이 비어 있어요`),
+    h('button', { class: 'hz-b hz-primary', type: 'button', onclick: () => openPhotos() }, '그림 넣기'),
+    h('button', { class: 'hz-x', type: 'button', 'aria-label': '닫기', title: '닫기', html: icon('x'), onclick: hidePhBar }));
+  phBar.classList.add('hz-show');
+  clearTimeout(phBarT); phBarT = setTimeout(hidePhBar, 9000);
+}
 const EMOJIS = '✅ ❌ ⭐ 💡 🔥 🎯 📌 📝 📚 🧠 💻 🖥️ 📱 🧪 🔬 🌍 ☀️ 🌧️ ☁️ 💧 🌊 ❄️ 🌱 🚀 🎉 👍 👀 ❓ ❗ 🙌 😀 😮 🤔 😎 🏆 ⏰ 🔑 🧩 📈 💬'.split(' ');
 /* 넣을 수 있는 선 아이콘 (24×24, 상자의 글자색을 따름) */
 const LINE_ICONS = [
@@ -4509,7 +5518,8 @@ function buildMotion(body, ts) {
     h('h5', {}, '퇴장'), F('효과', pick('exit', LIB.exit, 'exit')), F('단계', numD('exitStep', '')));
   const it = selectIn(opts(LIB.interact), el.dataset.interact || '');
   it.addEventListener('change', () => setInteract(el, it.value));
-  body.append(h('h5', {}, '상호작용'), F('종류', it));
+  body.append(h('h5', {}, '상호작용'), F('종류', it), F('단계', numD('interactStep', '누를 때만')),
+    hint('단계에 번호를 넣으면 그 번째 "다음"에서 저절로 뒤집히거나 열려요(영상은 재생). 발표용 리모컨만으로 강의할 때 써요.'));
   const t = el.dataset.interact;
   if (t === 'flip') {
     const on = el.classList.contains('hz-flipped');
@@ -4524,6 +5534,28 @@ function buildMotion(body, ts) {
   if (t === 'quiz') body.append(hint('선택지를 Ctrl(⌘)+클릭으로 고른 뒤 "정답"을 체크하세요.'));
   if (t === 'hotspot') body.append(F('', mbtn('plus', '점 추가', () => commit(() => el.appendChild(h('span', { 'data-spot': '', 'data-tip': '설명을 입력하세요', style: `left:${Math.round(rand(30, 70))}%;top:${Math.round(rand(30, 70))}%` }))))),
     hint('점을 Ctrl(⌘)+클릭하면 설명과 위치를 바꿀 수 있어요.'));
+  const wg = el.dataset.widget ? el : el.closest('[data-widget]');
+  if (wg) {
+    const wt = wg.dataset.widget;
+    const txt = (k, ph) => {
+      const i = h('input', { type: 'text', value: wg.dataset[k] || '', placeholder: ph });
+      i.addEventListener('change', () => commit(() => { const v = i.value.trim(); if (v) wg.dataset[k] = v; else delete wg.dataset[k]; }));
+      return i;
+    };
+    body.append(h('h5', {}, '수업 위젯 · ' + ({ chapter: '챕터', chat: '채팅', autocomplete: '자동완성', unlock: '잠금 카드' }[wt] || wt)));
+    if (wt === 'chapter') body.append(F('PART 글자', txt('part', 'PART 1')), F('큰 번호', txt('num', '1')), hint('제목과 부제는 더블클릭해서 고쳐요. 슬라이드에 들어오면 색 띠 → 번호·제목 → 도형·색종이 순서로 움직여요.'));
+    if (wt === 'chat') body.append(F('머리 글자', txt('title', 'AI 채팅')), hint('말풍선은 더블클릭해서 고치고, Ctrl(⌘)+클릭으로 골라 단계를 정해요. AI 답(data-from="ai")은 ‘입력 중’ 점이 먼저 보여요.'));
+    if (wt === 'autocomplete') body.append(F('문장', txt('words', '띄어쓰기로 단어 구분')), F('다른 추천', txt('pool', '그리고 나는 근데')), hint('가운데 추천 단어가 차례로 눌리며 문장이 만들어져요.'));
+    if (wt === 'unlock') {
+      const card = innerSel && innerSel.closest('[data-card]');
+      if (card && wg.contains(card)) {
+        const cb = h('input', { type: 'checkbox' }); cb.checked = card.hasAttribute('data-open');
+        cb.addEventListener('change', () => commit(() => { if (cb.checked) card.setAttribute('data-open', ''); else card.removeAttribute('data-open'); }));
+        body.append(F('처음부터 열림', cb));
+      }
+      body.append(hint('카드를 Ctrl(⌘)+클릭해서 고른 뒤 단계를 넣으면 그 단계에 카드가 열려요. 단계가 없으면 잠긴 채로 있어요.'));
+    }
+  }
   if (innerSel && innerSel.hasAttribute('data-option')) {
     const cb = h('input', { type: 'checkbox' }); cb.checked = innerSel.hasAttribute('data-correct');
     const o = innerSel;
@@ -4624,17 +5656,27 @@ function runCheck() {
   ui.appendChild(meas);
   slides.forEach((s, i) => {
     meas.innerHTML = '';
-    const c = cleanTree(s.cloneNode(true));
+    const c = inertClone(s);
     meas.appendChild(c);
+    decorateIn(c);
     const boxes = boxesOf(s), cboxes = boxesOf(c);
     if (!s.dataset.title) issues.push({ i, msg: '제목(data-title)이 없어요' });
     if (!boxes.length) issues.push({ i, msg: '빈 슬라이드예요' });
     cboxes.forEach((b, k) => {
       const orig = boxes[k] || null;
       if (b.hasAttribute('data-check-ignore')) return;
-      const r = boxRect(b);
+      // SVG 상자는 offset 값이 없으니, 화면 밖 복사본 슬라이드를 기준으로 잰다 (복사본은 확대·축소하지 않음)
+      let r;
+      if (b instanceof HTMLElement) r = boxRect(b);
+      else { const a = b.getBoundingClientRect(), o = c.getBoundingClientRect(); r = { x: a.left - o.left, y: a.top - o.top, w: a.width, h: a.height }; }
       if (r.x < -2 || r.y < -2 || r.x + r.w > W + 2 || r.y + r.h > H + 2) issues.push({ i, el: orig, msg: '요소가 무대 밖으로 벗어났어요' });
-      if (b instanceof HTMLElement && !/^(IMG|svg)$/i.test(b.tagName) && (b.scrollHeight > b.clientHeight + 3 || b.scrollWidth > b.clientWidth + 3)) issues.push({ i, el: orig, msg: '글자가 상자 밖으로 넘쳐요' });
+      // 줄 간격이 좁으면 글자 모양이 줄 상자보다 조금 삐져나온다: 글자 크기의 30%까지는 넘침으로 세지 않는다.
+      // 높이를 정하지 않은 상자는 내용에 맞춰 늘어나므로 세로 넘침을 보지 않는다.
+      if (b instanceof HTMLElement && !/^(IMG|svg|VIDEO)$/i.test(b.tagName)) {
+        const tol = Math.max(3, num(getComputedStyle(b).fontSize, 16) * 0.3);
+        const tall = !!(b.style.height || b.style.maxHeight) && b.scrollHeight > b.clientHeight + tol;
+        if (tall || b.scrollWidth > b.clientWidth + 3) issues.push({ i, el: orig, msg: '글자가 상자 밖으로 넘쳐요' });
+      }
     });
     // 태블릿에서 손가락으로 누르기 어려운 작은 상호작용 요소 (무대 기준 90px)
     $$('[data-option], [data-interact="flip"], [data-interact="reveal"], [data-interact="zoom"]', c).forEach(el => {
@@ -4647,14 +5689,15 @@ function runCheck() {
     });
     $$('img', s).forEach(img => {
       if (!img.hasAttribute('alt')) issues.push({ i, el: img, msg: '이미지에 대체 텍스트(alt)가 없어요' });
-      if (img.complete && img.naturalWidth === 0) issues.push({ i, el: img, msg: '이미지가 깨졌어요' });
+      if (isPhSrc(img.getAttribute('src'))) issues.push({ i, el: img, msg: `아직 넣지 않은 그림: ${img.dataset.placeholder || img.getAttribute('data-hz-src') || ''}`, ph: true });
+      else if (img.complete && img.naturalWidth === 0) issues.push({ i, el: img, msg: '이미지가 깨졌어요' });
     });
     const bad = (attr, list) => [s, ...$$(`[${attr}]`, s)].forEach(el => {
       const v = el.getAttribute(attr);
       if (v && !list.includes(v)) issues.push({ i, el: el === s ? null : el, msg: `알 수 없는 모션 이름: ${attr}="${v}"` });
     });
     bad('data-anim', LIB.anim); bad('data-emphasis', LIB.emphasis); bad('data-exit', LIB.exit); bad('data-interact', LIB.interact);
-    bad('data-celebrate', LIB.celebrate); bad('data-ambient', LIB.ambient); bad('data-transition', LIB.transition);
+    bad('data-celebrate', LIB.celebrate); bad('data-ambient', LIB.ambient); bad('data-transition', LIB.transition); bad('data-widget', LIB.widget);
     const groups = {};
     motionEls(s).forEach(el => {
       if (!isEntrance(el) || staggerChildAuto(el)) return;
@@ -4716,7 +5759,8 @@ const CMD = {
   color: b => { if (colorPop.classList.contains('hz-show')) return closePops(); closePops(); renderColorPop(); placePop(colorPop, b); },
   undo: () => (editing ? editUndo() : inkUndoAct()), redo: () => (editing ? editRedo() : inkRedoAct()),
   clear: clearSurface, clearAll: clearAllInk, board: () => setBoard(!boardMode), view: toggleView, check: openCheck, edit: () => toggleEdit(),
-  timer: toggleTimer, celebrate: () => celebrate('confetti', true), toc: openToc, full: () => toggleFull(), settings: openSettings, help: openHelp,
+  timer: toggleTimer, celebrate: () => celebrate('confetti', true), covers: toggleCovers, toc: openToc, full: () => toggleFull(), settings: openSettings, help: openHelp,
+  pick: openPicker, blank: () => setBlank('black'), pwin: openPW, sound: toggleSound, photos: () => openPhotos(),
   menu: () => (drawerOpen() ? closeDrawer() : openDrawer('menu')), closeMenu: () => closeDrawer(),
   fold: () => setCaseFolded(true), unfold: () => setCaseFolded(false),
   'e-text': () => insertBox(SHAPES.text, true), 'e-rect': () => insertBox(SHAPES.rect), 'e-circle': () => insertBox(SHAPES.circle),
@@ -4837,9 +5881,18 @@ doc.addEventListener('paste', e => {
     commit(() => slides[cur].appendChild(el)); selectEls([el]);
   }
 });
-window.addEventListener('dragover', e => { if (editing && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+const hasFiles = e => !!(e.dataTransfer && [...e.dataTransfer.types].includes('Files'));
+window.addEventListener('dragover', e => { if (hasFiles(e) && (editing || modalOpen() || phSlots().length)) e.preventDefault(); });
 window.addEventListener('drop', e => {
-  if (!editing || !e.dataTransfer || !e.dataTransfer.files.length) return;
+  if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+  // 편집이 아닐 때 사진을 화면에 놓으면 그림 넣기 창으로 안내한다 (브라우저가 사진을 열지 않게)
+  if (!editing) {
+    if (!modalOpen() && !phSlots().length) return;
+    e.preventDefault();
+    if (!modalOpen()) openPhotos();
+    toast('사진을 넣을 칸 위에 놓아 주세요', 2000);
+    return;
+  }
   e.preventDefault();
   const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/'));
   if (f) insertImageFile(f, toStage(e));
@@ -4877,13 +5930,20 @@ function editKey(e) {
   if (k === '?') { e.preventDefault(); openHelp(); }
 }
 window.addEventListener('keydown', e => {
+  if (IS_PW) return;
   const k = e.key, c = e.code, mod = e.ctrlKey || e.metaKey;
   if (mod && c === 'KeyS') { e.preventDefault(); save(); return; }
   if (isTyping(e.target)) {
     if (k === 'Escape') { e.preventDefault(); if (editingText) stopTextEdit(); else e.target.blur(); }
     return;
   }
-  if (modalOpen()) { if (k === 'Escape') { e.preventDefault(); closeModal(false); } return; }
+  if (modalOpen()) {
+    if (k === 'Escape') { e.preventDefault(); closeModal(false); }
+    else if (PK.ui && !mod && (k === ' ' || k === 'Spacebar' || k === 'Enter')) { e.preventDefault(); pkSpin(); }
+    return;
+  }
+  // 영상을 조작하는 동안에는 Space를 영상에 양보한다 (§6.3)
+  if ((k === ' ' || k === 'Spacebar') && e.target instanceof HTMLMediaElement) return;
   if (k === 'Escape' && (colorPop.classList.contains('hz-show') || emojiPop.classList.contains('hz-show'))) { closePops(); return; }
   if (k === 'Escape' && drawerOpen() && !editing) { e.preventDefault(); closeDrawer(); return; }
   if (editing) { editKey(e); return; }
@@ -4904,11 +5964,14 @@ window.addEventListener('keydown', e => {
     case 'End': { const v = visible(); if (v.length) go(slides.indexOf(v[v.length - 1]), { dir: 1, final: true }); break; }
     case 'Enter': if (numBuf) { goVisible(parseInt(numBuf, 10)); numBuf = ''; } else next(); break;
     case 'Escape':
-      if (zoomed) closeZoom();
+      if (blankMode) setBlank(null);
+      else if (zoomed) closeZoom();
       else if (root.classList.contains('hz-full') && !realFS) toggleFull(false);
       else setTool('hand');
       break;
     case '?': openHelp(); break;
+    case '.': setBlank('black'); break;
+    case ',': setBlank('white'); break;
     default: handled = false;
   }
   if (!handled) {
@@ -4926,7 +5989,13 @@ window.addEventListener('keydown', e => {
       case 'KeyF': toggleFull(); break;
       case 'KeyO': openToc(); break;
       case 'KeyG': celebrate('confetti', true); break;
-      case 'KeyR': replay(); break;
+      case 'KeyA': toggleCovers(); break;
+      case 'KeyR': openPicker(); break;
+      case 'KeyS': openPW(); break;
+      case 'KeyM': toggleSound(); break;
+      case 'KeyI': openPhotos(); break;
+      case 'Period': if (e.shiftKey) handled = false; else setBlank('black'); break;
+      case 'Comma': if (e.shiftKey) handled = false; else setBlank('white'); break;
       case 'Slash': if (e.shiftKey) openHelp(); else handled = false; break;
       default: handled = false;
     }
@@ -4938,39 +6007,47 @@ window.addEventListener('keydown', e => {
 /* 시작                                                                */
 /* ------------------------------------------------------------------ */
 scan();
-applyStrength(); applyTheme(); applyCase(); applyNav();
-root.classList.toggle('hz-presenter', S.view === 'presenter');
-setTool('hand'); renderBoardBar(); buildTimer(); renderColorPop(); buildEditBar();
-layout();
-{
-  const hn = parseInt((location.hash || '').slice(1), 10);
-  let first = !isNaN(hn) ? clamp(hn - 1, 0, slides.length - 1) : 0;
-  if (slides[first] && slides[first].hasAttribute('data-hidden')) { const v = visible(); first = v.length ? slides.indexOf(v[0]) : 0; }
-  cur = first;
-  if (slides.length) go(first, { force: true, dir: 1, instant: true });
-}
-window.addEventListener('resize', layout);
-window.addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (!isNaN(n) && n - 1 !== cur && slides[n - 1]) go(n - 1); });
-window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => { layout(); runCheckSoon(); });
-window.addEventListener('load', runCheckSoon);
-runCheckSoon();
-{
-  const draft = store.get('draft', null);
-  if (draft && draft.html && draft.html !== cleanDeckHTML()) {
-    setTimeout(async () => {
-      const when = draft.at ? new Date(draft.at).toLocaleString('ko-KR') : '이전';
-      const ok = await ask('저장하지 않은 편집 내용이 있어요', `${when}에 편집하던 내용이 이 브라우저에 남아 있어요. 복구할까요?`, '복구', false, '버리기');
-      if (ok) { restoreDeck(draft.html); dirty = true; toast('편집 내용을 복구했어요 · Ctrl+S로 파일에 저장하세요', 2800); }
-      else store.del('draft');
-    }, 400);
+slides.forEach(decorateIn); // 인쇄·썸네일에도 위젯 겉모양이 보이도록 모든 슬라이드를 미리 꾸민다
+if (IS_PW) bootPW();
+else {
+  applyStrength(); applyTheme(); applyCase(); applyNav();
+  root.classList.toggle('hz-presenter', S.view === 'presenter');
+  setTool('hand'); renderBoardBar(); buildTimer(); renderColorPop(); buildEditBar();
+  layout();
+  {
+    const hn = parseInt((location.hash || '').slice(1), 10);
+    let first = !isNaN(hn) ? clamp(hn - 1, 0, slides.length - 1) : 0;
+    if (slides[first] && slides[first].hasAttribute('data-hidden')) { const v = visible(); first = v.length ? slides.indexOf(v[0]) : 0; }
+    cur = first;
+    if (slides.length) go(first, { force: true, dir: 1, instant: true });
+  }
+  window.addEventListener('resize', layout);
+  window.addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (!isNaN(n) && n - 1 !== cur && slides[n - 1]) go(n - 1); });
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('pagehide', () => { if (pwOpen()) { try { PW.win.postMessage({ hz: 'state-bye', deckId: DECK_ID }, '*'); } catch (e) { /* 무시 */ } } });
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => { layout(); runCheckSoon(); });
+  window.addEventListener('load', runCheckSoon);
+  setTimeout(showPhBar, 1200);
+  runCheckSoon();
+  {
+    const draft = store.get('draft', null);
+    if (draft && draft.html && draft.html !== cleanDeckHTML()) {
+      setTimeout(async () => {
+        const when = draft.at ? new Date(draft.at).toLocaleString('ko-KR') : '이전';
+        const ok = await ask('저장하지 않은 편집 내용이 있어요', `${when}에 편집하던 내용이 이 브라우저에 남아 있어요. 복구할까요?`, '복구', false, '버리기');
+        if (ok) { restoreDeck(draft.html); dirty = true; toast('편집 내용을 복구했어요 · Ctrl+S로 파일에 저장하세요', 2800); }
+        else store.del('draft');
+      }, 400);
+    }
   }
 }
 
 /* 확인·테스트용 공개 API */
 window.HTMLzip = {
-  version: VERSION, go: (n, o) => go(n, o), next, prev, save, serialize, check: runCheck, setTool, toggleEdit, toggleFull,
-  state: () => ({ cur, stepIdx, steps: steps.length, slides: slides.length, editing, tool, boardMode, full: root.classList.contains('hz-full'), dirty, scale })
+  version: VERSION, go: (n, o) => go(n, o), next, prev, save, serialize, check: runCheck, setTool, toggleEdit, toggleFull, replay,
+  picker: openPicker, pick: pkSpin, blank: setBlank, presenterWindow: openPW, sound: toggleSound, presenter: IS_PW, photos: openPhotos,
+  state: () => ({ cur, stepIdx, steps: steps.length, slides: slides.length, editing, tool, boardMode, full: root.classList.contains('hz-full'), dirty, scale,
+    blank: blankMode, sound: S.sound !== false, picking: !!PK.ui, pwOpen: pwOpen() })
 };
 })();
 </script>
