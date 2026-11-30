@@ -23,9 +23,11 @@
 
 ## 연수 키트
 
+키트는 GitHub Pages로 열려 있습니다: **[bon17.github.io/HTMLzip/kits](https://bon17.github.io/HTMLzip/kits/)** (짧은 주소 `kits/index.html`이 안내 파일로 보내고, `#step1` 같은 위치도 넘깁니다). 연수 덱의 ‘키트’ 단추가 이 주소의 해당 자리를 새 창으로 엽니다.
+
 | 파일 | 내용 |
 |---|---|
-| [kits/slide-engine.html](kits/slide-engine.html) | 슬라이드 **기능 파일**(엔진 v3.3, 예전 이름 `slide-template.html`). 디자인 틀이 아니다. 엔진, AI가 읽는 작성 안내, 디자인 없는 회색 기능 시연 11장이 들어 있다. AI는 이 파일을 복사해 엔진은 그대로 두고 디자인·슬라이드 구역을 백지에서 새로 쓴다. 선생님 메뉴에는 점검이 보이지 않는다(`data-check="off"`). |
+| [kits/slide-engine.html](kits/slide-engine.html) | 슬라이드 **기능 파일**(엔진 v3.6, 예전 이름 `slide-template.html`). 디자인 틀이 아니다. 엔진, AI가 읽는 작성 안내, 디자인 없는 회색 기능 시연 11장이 들어 있다. AI는 이 파일을 복사해 엔진은 그대로 두고 디자인·슬라이드 구역을 백지에서 새로 쓴다. 선생님 메뉴에는 점검이 보이지 않는다(`data-check="off"`). |
 | [kits/textbook-slides-guide.html](kits/textbook-slides-guide.html) | 교사 연수 때 나눠 주는 안내 파일. 교과서 PDF로 슬라이드 만들기(시작 글 하나: AI가 디자인 추천 → 구성 계획과 시안 → 전체, 사진은 받은 파일의 그림 넣기 창에서. 기능 파일 내려받기 포함), 수업 게임 A·B 글, 주소로 나눠 주기(Vercel), 그림이 있는 게임 만들기 글. 프롬프트마다 복사 버튼이 있어요. 안에 기능 파일 사본이 들어 있다(`#hz-engine-file`). |
 
 ## 모든 덱에 들어가는 기능
