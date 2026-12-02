@@ -1296,14 +1296,22 @@ body { font-family: var(--font); color: var(--fg); }
 .nf-pw text { font-family: var(--display); }
 .nf-devcap { display: flex; font-size: 30px; font-weight: 700; color: var(--muted); }
 .nf-devcap span:first-child { width: 55%; }
-.nf-line { display: flex; align-items: center; gap: 18px; font-size: 36px; font-weight: 700; line-height: 1.3; }
-.nf-line small { display: block; font-size: 30px; font-weight: 500; color: var(--muted); }
-.nf-remote { display: flex; align-items: center; gap: 30px; padding: 26px 36px; }
-.nf-remote svg { flex: none; width: 104px; height: 196px; }
-.nf-remote p { font-size: 34px; font-weight: 700; line-height: 1.4; }
-.nf-remote p small { display: block; font-size: 30px; font-weight: 500; color: var(--muted); }
-.flip-card.nf-flip > .front p { font-size: 40px; }
-.flip-card.nf-flip > .back b { font-size: 64px; }
+.nf-pw-steps { counter-reset: n; display: grid; gap: 10px; }
+.nf-pw-steps li { counter-increment: n; position: relative; padding-left: 58px; font-size: 32px; line-height: 1.35; }
+.nf-pw-steps li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font: 400 28px/1 var(--display); }
+.nf-pw-steps li small { margin-left: 12px; font-size: 28px; color: var(--muted); }
+.nf-pw-steps .nk { height: 48px; min-width: 48px; font-size: 26px; }
+.nf-rm { display: flex; flex-direction: column; gap: 18px; padding: 34px 40px; }
+.nf-rm-top { display: flex; align-items: center; gap: 28px; }
+.nf-rm-top svg { flex: none; }
+.nf-rm-top h3 { font-family: var(--display); font-weight: 400; font-size: 56px; line-height: 1.1; }
+.nf-rm-top p { font-size: 30px; line-height: 1.4; color: var(--muted); margin-top: 6px; }
+.nf-rm-lead { font-size: 32px; font-weight: 700; color: var(--accent); margin-top: 6px; }
+.nf-rm-l { display: grid; gap: 12px; }
+.nf-rm-l li { position: relative; padding-left: 40px; font-size: 34px; font-weight: 700; line-height: 1.35; }
+.nf-rm-l li::before { content: ""; position: absolute; left: 0; top: 14px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); }
+.nf-rm-say { margin-top: auto; padding: 16px 22px; border-radius: 16px; background: var(--accent-soft); font-size: 30px; line-height: 1.4; }
+.nf-rm-say b { color: var(--accent); }
 
 /* 그림 넣기: 그림 자리 → 그림 넣기 창 → 들어간 모습 */
 .pic-t { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
@@ -1808,23 +1816,31 @@ body { font-family: var(--font); color: var(--fg); }
         <path d="M436 120 C 456 120 462 104 484 104" stroke="#2550c8" stroke-width="5" stroke-dasharray="4 10" stroke-linecap="round" fill="none"/>
       </svg>
       <p class="nf-devcap"><span>내 노트북 · 발표자 창</span><span>교실 TV · 슬라이드</span></p>
-      <p class="nf-line"><span class="nk">S</span><span>발표자 창 열기<small>지금 장·다음 장·노트·타이머. 어느 창에서 넘겨도 같이 움직여요.</small></span></p>
+      <ol class="nf-pw-steps">
+        <li>노트북을 TV에 <b>‘확장’</b>으로 연결<small>윈도우키 + P</small></li>
+        <li><span class="nk">S</span> 누르면 노트북에 <b>발표자 창</b>이 새로 열려요</li>
+        <li>슬라이드 창은 <b>TV 쪽으로 끌어 놓고</b> <span class="nk">F</span></li>
+      </ol>
     </div>
-    <div class="card nf-remote" style="left:1110px;top:260px;width:650px;height:250px" data-anim="fade-left" data-step="2">
-      <svg viewBox="0 0 104 196" width="104" height="196" aria-hidden="true">
-        <rect x="8" y="4" width="88" height="188" rx="44" fill="#1b2232"/>
-        <circle cx="52" cy="38" r="9" fill="#e4572e"/>
-        <circle cx="52" cy="96" r="30" fill="#2550c8"/><path d="M44 82 L60 96 L44 110" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <circle cx="52" cy="154" r="19" fill="#3a4560"/><path d="M57 146 L49 154 L57 162" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-      </svg>
-      <p>‘다음’·‘이전’만 있는 리모컨으로<small>뒤집기·가리개·크게 보기·정답까지</small></p>
+    <div class="card nf-rm" style="left:1110px;top:260px;width:650px;height:610px" data-anim="fade-left" data-step="2">
+      <div class="nf-rm-top">
+        <svg viewBox="0 0 104 196" width="80" height="151" aria-hidden="true">
+          <rect x="8" y="4" width="88" height="188" rx="44" fill="#1b2232"/>
+          <circle cx="52" cy="38" r="9" fill="#e4572e"/>
+          <circle cx="52" cy="96" r="30" fill="#2550c8"/><path d="M44 82 L60 96 L44 110" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <circle cx="52" cy="154" r="19" fill="#3a4560"/><path d="M57 146 L49 154 L57 162" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <div><h3>리모컨 하나로</h3><p>‘다음’·‘이전’ 버튼만 있는<br>발표용 리모컨이면 돼요</p></div>
+      </div>
+      <p class="nf-rm-lead">‘다음’을 누르면</p>
+      <ul class="nf-rm-l">
+        <li>다음 장으로 넘어가요</li>
+        <li>카드가 뒤집히고 가리개가 열려요</li>
+      </ul>
+      <p class="nf-rm-say">만들 때 <b>“리모컨으로만 강의해요”</b>라고 말해요</p>
     </div>
-    <div class="flip-card nf-flip" style="left:1110px;top:540px;width:650px;height:330px" data-interact="flip" data-hint="off" data-anim="flip-in" data-step="2" data-delay="300" data-interact-step="3">
-      <div class="front"><span class="no">‘다음’을 한 번 더 누르면</span><p>리모컨으로<br>카드도 뒤집힐까요?</p></div>
-      <div class="back"><b>저절로 뒤집혀요</b><p>‘이전’을 누르면 다시 앞면</p></div>
-    </div>
-    <p class="tip" style="left:160px;top:910px;width:1600px" data-anim="fade-up" data-step="4">레이저 <span class="nk">L</span>은 짧은 꼬리만 남아 글자를 가리지 않아요. 설정에서 꼬리를 끌 수도 있어요.</p>
-    <aside class="notes">S를 누르면 새 창에 발표자 화면(지금 장, 다음 장, 노트, 타이머)이 열려요. 슬라이드 창은 TV 쪽으로 옮겨 F로 전체 화면, 발표자 창은 노트북 화면에 둬요. 두 창 어디서 넘겨도 같이 움직이고, 인터넷이 없어도 돼요. 팝업이 막히면 주소창 오른쪽에서 허용해요. 3에서 →를 누르면 오른쪽 카드가 저절로 뒤집혀요. 이게 리모컨 강의예요: 시작 글의 ‘화면’ 줄에 ‘발표용 리모컨(다음·이전 버튼)만으로 진행’이라고 적으면, AI가 뒤집기·가리개·크게 보기·정답을 ‘다음’으로 열리게 만들어요. 레이저(L)는 매끈한 짧은 꼬리만 남아 글자를 가리지 않고, 메뉴 → 설정에서 꼬리를 끌 수 있어요.</aside>
+    <p class="tip" style="left:160px;top:910px;width:1600px" data-anim="fade-up" data-step="3">레이저 <span class="nk">L</span>은 짧은 꼬리만 남아 글자를 가리지 않아요. 설정에서 꼬리를 끌 수도 있어요.</p>
+    <aside class="notes">발표자 창은 저절로 TV와 노트북으로 나뉘지 않아요. 1 노트북을 TV에 ‘확장’으로 연결해요(윈도우키+P → 확장). ‘복제’면 TV에도 노트북과 같은 화면이 나와요. 2 S를 누르면 노트북 화면에 새 창(지금 장, 다음 장, 노트, 타이머)이 열려요. 3 원래 슬라이드 창을 TV 쪽으로 끌어 옮기고 F로 전체 화면. 두 창 어디서 넘겨도 같이 움직이고, 인터넷이 없어도 돼요. 팝업이 막히면 주소창 오른쪽에서 허용해요. 오른쪽은 리모컨 강의예요. 시작 글의 ‘화면’ 줄에 ‘발표용 리모컨(다음·이전 버튼)만으로 진행’이라고 적으면, AI가 뒤집기·가리개·크게 보기·정답을 ‘다음’으로 열리게 만들어요. 레이저(L)는 매끈한 짧은 꼬리만 남아 글자를 가리지 않고, 메뉴 → 설정에서 꼬리를 끌 수 있어요.</aside>
   </section>
 
   <section class="slide" data-id="new-pictures" data-title="그림은 받은 파일에서 넣어요" data-transition="slide">
