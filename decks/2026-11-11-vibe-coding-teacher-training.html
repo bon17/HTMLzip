@@ -1308,8 +1308,8 @@ body { font-family: var(--font); color: var(--fg); }
 .nf-rm-top p { font-size: 30px; line-height: 1.4; color: var(--muted); margin-top: 6px; }
 .nf-rm-lead { font-size: 32px; font-weight: 700; color: var(--accent); margin-top: 6px; }
 .nf-rm-l { display: grid; gap: 12px; }
-.nf-rm-l li { position: relative; padding-left: 40px; font-size: 34px; font-weight: 700; line-height: 1.35; }
-.nf-rm-l li::before { content: ""; position: absolute; left: 0; top: 14px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); }
+.nf-rm-l li { display: flex; align-items: center; gap: 16px; font-size: 34px; font-weight: 700; line-height: 1.35; }
+.slide .nk.o2 { min-width: 0; border: 0; padding: 0 18px; border-radius: 99px; background: #e6e9ef; color: var(--fg); font-size: 30px; }
 .nf-rm-say { margin-top: auto; padding: 16px 22px; border-radius: 16px; background: var(--accent-soft); font-size: 30px; line-height: 1.4; }
 .nf-rm-say b { color: var(--accent); }
 
@@ -1832,15 +1832,15 @@ body { font-family: var(--font); color: var(--fg); }
         </svg>
         <div><h3>리모컨 하나로</h3><p>‘다음’·‘이전’ 버튼만 있는<br>발표용 리모컨이면 돼요</p></div>
       </div>
-      <p class="nf-rm-lead">‘다음’을 누르면</p>
+      <p class="nf-rm-lead">‘다음’ 버튼으로</p>
       <ul class="nf-rm-l">
-        <li>다음 장으로 넘어가요</li>
-        <li>카드가 뒤집히고 가리개가 열려요</li>
+        <li><span class="nk o2">바로</span>다음 장 넘기기</li>
+        <li><span class="nk o">말로</span>카드 뒤집기·가리개 열기</li>
       </ul>
-      <p class="nf-rm-say">만들 때 <b>“리모컨으로만 강의해요”</b>라고 말해요</p>
+      <p class="nf-rm-say">카드까지 열려면 AI에게 <b>“리모컨으로만 강의해요”</b></p>
     </div>
     <p class="tip" style="left:160px;top:910px;width:1600px" data-anim="fade-up" data-step="3">레이저 <span class="nk">L</span>은 짧은 꼬리만 남아 글자를 가리지 않아요. 설정에서 꼬리를 끌 수도 있어요.</p>
-    <aside class="notes">발표자 창은 저절로 TV와 노트북으로 나뉘지 않아요. 1 노트북을 TV에 ‘확장’으로 연결해요(윈도우키+P → 확장). ‘복제’면 TV에도 노트북과 같은 화면이 나와요. 2 S를 누르면 노트북 화면에 새 창(지금 장, 다음 장, 노트, 타이머)이 열려요. 3 원래 슬라이드 창을 TV 쪽으로 끌어 옮기고 F로 전체 화면. 두 창 어디서 넘겨도 같이 움직이고, 인터넷이 없어도 돼요. 팝업이 막히면 주소창 오른쪽에서 허용해요. 오른쪽은 리모컨 강의예요. 시작 글의 ‘화면’ 줄에 ‘발표용 리모컨(다음·이전 버튼)만으로 진행’이라고 적으면, AI가 뒤집기·가리개·크게 보기·정답을 ‘다음’으로 열리게 만들어요. 레이저(L)는 매끈한 짧은 꼬리만 남아 글자를 가리지 않고, 메뉴 → 설정에서 꼬리를 끌 수 있어요.</aside>
+    <aside class="notes">발표자 창은 저절로 TV와 노트북으로 나뉘지 않아요. 1 노트북을 TV에 ‘확장’으로 연결해요(윈도우키+P → 확장). ‘복제’면 TV에도 노트북과 같은 화면이 나와요. 2 S를 누르면 노트북 화면에 새 창(지금 장, 다음 장, 노트, 타이머)이 열려요. 3 원래 슬라이드 창을 TV 쪽으로 끌어 옮기고 F로 전체 화면. 두 창 어디서 넘겨도 같이 움직이고, 인터넷이 없어도 돼요. 팝업이 막히면 주소창 오른쪽에서 허용해요. 오른쪽은 리모컨 강의예요. 장 넘기기는 리모컨이 있으면 바로 되고, 카드 뒤집기·가리개까지 ‘다음’으로 열리게 하려면 AI에게 말해야 해요. 시작 글의 ‘화면’ 줄에 ‘발표용 리모컨(다음·이전 버튼)만으로 진행’이라고 적으면, AI가 뒤집기·가리개·크게 보기·정답을 ‘다음’으로 열리게 만들어요. 레이저(L)는 매끈한 짧은 꼬리만 남아 글자를 가리지 않고, 메뉴 → 설정에서 꼬리를 끌 수 있어요.</aside>
   </section>
 
   <section class="slide" data-id="new-pictures" data-title="그림은 받은 파일에서 넣어요" data-transition="slide">
