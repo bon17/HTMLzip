@@ -1,9 +1,9 @@
-// ===== ENGINE v3.6 =====
+// ===== ENGINE v3.7 =====
 // HTMLzip 슬라이드 엔진: 이동·필기·칠판·타이머·뽑기·화면 가리기·발표자 창·전체 화면·모션·수업 위젯·상호작용·편집·그림 넣기·저장·점검
 // 디자인은 정하지 않는다. 덱 디자인의 CSS 변수(--bg, --fg, --muted, --accent, --accent-2)를 읽어 쓴다.
 (() => {
 'use strict';
-const VERSION = '3.6';
+const VERSION = '3.7';
 if (window.__hzEngine) return;
 window.__hzEngine = VERSION;
 
@@ -492,7 +492,7 @@ const LIB = {
   anim: ['fade', 'fade-up', 'fade-down', 'fade-left', 'fade-right', 'slide-left', 'slide-right', 'scale-in', 'pop', 'drop', 'flip-in', 'rotate-in', 'blur-in', 'wipe', 'split-words', 'split-chars', 'typewriter', 'stagger', 'count-up', 'bar-grow', 'draw', 'progress-ring', 'connect', 'flow'],
   emphasis: ['pulse', 'shake', 'wiggle', 'bounce', 'glow', 'highlight', 'underline', 'circle', 'color-shift', 'spotlight', 'zoom-focus'],
   exit: ['fade-out', 'scale-out', 'slide-out-left', 'slide-out-right', 'drop-out', 'strike'],
-  ambient: ['float', 'drift', 'gradient', 'particles', 'sparkle'],
+  ambient: ['float', 'drift', 'gradient', 'particles', 'sparkle', 'fly'],
   interact: ['flip', 'reveal', 'quiz', 'zoom', 'hotspot'],
   celebrate: ['confetti', 'stars'],
   widget: ['chapter', 'chat', 'autocomplete', 'unlock']
@@ -505,7 +505,7 @@ const LABEL = {
   stagger: '자식 차례로', 'count-up': '숫자 올라가기', 'bar-grow': '막대 자라기', draw: '선 그리기', 'progress-ring': '원형 진행', connect: '선 잇기', flow: '흐름',
   pulse: '두근', shake: '흔들기', wiggle: '꿈틀', bounce: '통통', glow: '빛나기', highlight: '형광펜', underline: '밑줄', 'color-shift': '강조색으로', spotlight: '스포트라이트', 'zoom-focus': '확대해서 보기',
   'fade-out': '서서히 사라짐', 'scale-out': '작아지며', 'slide-out-left': '왼쪽으로 나감', 'slide-out-right': '오른쪽으로 나감', 'drop-out': '떨어지며', strike: '취소선',
-  float: '둥실둥실', drift: '떠다니는 도형', gradient: '흐르는 배경색', particles: '입자', sparkle: '반짝임',
+  float: '둥실둥실', drift: '떠다니는 도형', gradient: '흐르는 배경색', particles: '입자', sparkle: '반짝임', fly: '날아가기',
   reveal: '가리개', quiz: '퀴즈', hotspot: '핫스팟', confetti: '색종이', stars: '별'
 };
 const lbl = n => (LABEL[n] ? `${LABEL[n]} (${n})` : n);
@@ -944,6 +944,26 @@ const AMB_SLIDE = {
 };
 const AMB_EL = {
   float(el) { anim(el, [{ translate: '0 0' }, { translate: '0 -18px' }, { translate: '0 0' }], { duration: 4200, iterations: Infinity, easing: 'ease-in-out' }); },
+  // 날아가기 (v3.7): 왼쪽 아래 무대 밖에서 들어와 상자 자리를 지나 오른쪽 위 무대 밖으로 나가고, 잠시 쉬었다 되풀이한다.
+  // 멈춰 있을 때(차분·끄기, 편집, 썸네일, 인쇄)는 상자 자리에 그대로 있다. data-delay = 출발 지연, data-duration = 한 번 나는 시간.
+  fly(el, slide, rich) {
+    const x = num(el.style.left, 0), w = el.offsetWidth || 200, slope = 0.34;
+    const from = -(x + w + 80), to = W - x + 80;
+    const at = (dx, bob = 0) => ({ translate: `${Math.round(dx)}px ${Math.round(-dx * slope + bob)}px` });
+    const k = [
+      { ...at(from), opacity: 0, offset: 0 },
+      { ...at(from * 0.82), opacity: 1, offset: 0.06 },
+      { ...at(from * 0.4, 14), offset: 0.26 },
+      { ...at(0), offset: 0.42 },
+      { ...at(to * 0.45, -14), offset: 0.6 },
+      { ...at(to * 0.85), opacity: 1, offset: 0.76 },
+      { ...at(to), opacity: 0, offset: 0.82 },
+      { ...at(from), opacity: 0, offset: 0.83 },
+      { ...at(from), opacity: 0, offset: 1 }
+    ];
+    const fly = num(el.dataset.duration, 9000) * (rich ? 1 : 1.3);
+    anim(el, k, { duration: fly / 0.82, delay: num(el.dataset.delay, 0), iterations: Infinity, easing: 'linear', fill: 'backwards' });
+  },
   sparkle(el, slide, rich) {
     const iv = setInterval(() => {
       if (!el.isConnected) return;
@@ -3476,7 +3496,7 @@ function buildMotion(body, ts) {
     liveInput(px, v => { o.style.left = v + '%'; }); liveInput(py, v => { o.style.top = v + '%'; });
     body.append(h('h5', {}, '핫스팟 점'), F('설명', tip), F('가로(%)', px), F('세로(%)', py));
   }
-  const am = selectIn(opts(['float', 'sparkle']), el.dataset.ambient || '');
+  const am = selectIn(opts(['float', 'sparkle', 'fly']), el.dataset.ambient || '');
   am.addEventListener('change', () => setD('ambient', am.value));
   const mo = h('input', { type: 'text', value: el.dataset.morph || '', placeholder: '예: logo' });
   mo.addEventListener('change', () => setD('morph', mo.value.trim()));
