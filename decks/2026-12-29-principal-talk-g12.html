@@ -820,7 +820,7 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
   --bg: #FBFDFF; --fg: #0F3B66; --muted: #3C5C80; --accent: #1E7FC2; --accent-2: #F6B73C;
   --accent-ink: #ffffff; --highlight: rgba(246, 183, 60, .55);
   --sun: #F6B73C; --deep: #17669E;
-  --veil: linear-gradient(90deg, rgba(251, 253, 255, .97) 0, rgba(251, 253, 255, .9) 44%, rgba(251, 253, 255, 0) 70%);
+  --veil: linear-gradient(90deg, rgba(251, 253, 255, .97) 0, rgba(251, 253, 255, .92) 46%, rgba(251, 253, 255, 0) 72%);
   --font-title: "Hahmlet", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", serif;
   --font-body: "Paperlogy", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   --font-quote: "Hakgyoansim Sangjang R", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", serif;
@@ -855,9 +855,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 /* 그림 위 글자: 흰 빛을 둘러 그림과 떼어 놓는다 */
 .slide[class*="bg-ch"] > *, .slide.bg-cover > *, .slide.bg-final > * { text-shadow: 0 0 18px rgba(251, 253, 255, .95), 0 0 42px rgba(251, 253, 255, .8); }
 
-/* 이야기마다 오른쪽에 그 이야기의 그림을 아치 창으로 */
-.art { background: var(--bg) 72% center / cover no-repeat; border-radius: 280px 280px 40px 40px;
-  box-shadow: 0 24px 60px rgba(30, 127, 194, .18); border: 10px solid #fff; }
+/* 이야기마다 오른쪽에 그 이야기의 그림을 사진 카드로: 그림 왼쪽의 빈 하늘만 덜어 내고 사람은 다 보이게 */
+.art { background: var(--bg) 100% center / cover no-repeat; border-radius: 30px;
+  box-shadow: 0 24px 60px rgba(30, 127, 194, .2); border: 10px solid #fff; }
 .art1 { background-image: var(--img-ch1); } .art2 { background-image: var(--img-ch2); } .art3 { background-image: var(--img-ch3); }
 .art4 { background-image: var(--img-ch4); } .art5 { background-image: var(--img-ch5); }
 
@@ -867,47 +867,47 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 .big { font-family: var(--font-title); font-weight: 800; font-size: 188px; line-height: 1.05; letter-spacing: -.03em; }
 .sub { font-weight: 600; font-size: 56px; color: var(--accent); }
 .sub::before { content: ""; display: block; width: 110px; height: 12px; border-radius: 6px; background: var(--sun); margin-bottom: 26px; }
-.by { font-weight: 600; font-size: 46px; color: var(--muted); }
+.by { font-weight: 600; font-size: 54px; color: var(--muted); }
 .thanks { font-family: var(--font-title); font-weight: 800; font-size: 150px; line-height: 1.12; letter-spacing: -.03em; }
 
 /* 지금 몇 번째 이야기인지: 점 다섯 개 중 지금 것만 해 색 */
-.where { display: flex; align-items: center; gap: 24px; font-weight: 700; font-size: 38px; color: var(--muted); }
+.where { display: flex; align-items: center; gap: 26px; font-weight: 700; font-size: 46px; color: var(--muted); }
 .where .dots { display: inline-flex; gap: 14px; padding: 0 4px; background: linear-gradient(var(--muted), var(--muted)) center / 100% 3px no-repeat; }
-.where .dots i { width: 20px; height: 20px; border-radius: 50%; background: var(--bg); border: 3px solid var(--muted); }
+.where .dots i { width: 24px; height: 24px; border-radius: 50%; background: var(--bg); border: 3px solid var(--muted); }
 .where .dots i.on { background: var(--sun); border-color: var(--sun); transform: scale(1.35); }
 
 /* 제목 */
-.h2 { font-family: var(--font-title); font-weight: 800; font-size: 84px; line-height: 1.18; letter-spacing: -.02em; }
+.h2 { font-family: var(--font-title); font-weight: 800; font-size: 116px; line-height: 1.16; letter-spacing: -.025em; }
 .h2.c { text-align: center; }
 
 /* 장 시작 */
-.ch-num { font-family: var(--font-title); font-weight: 800; font-size: 230px; line-height: 1; color: var(--accent); }
-.ch-label { font-weight: 700; font-size: 46px; color: var(--muted); }
-.ch-title { font-family: var(--font-title); font-weight: 800; font-size: 100px; line-height: 1.18; letter-spacing: -.02em; }
+.ch-num { font-family: var(--font-title); font-weight: 800; font-size: 240px; line-height: 1; color: var(--accent); }
+.ch-label { font-weight: 700; font-size: 56px; color: var(--muted); }
+.ch-title { font-family: var(--font-title); font-weight: 800; font-size: 124px; line-height: 1.16; letter-spacing: -.025em; }
 
 /* 본문 줄 */
-.lines { list-style: none; padding: 0; font-size: 54px; font-weight: 500; line-height: 1.42; }
-.lines li { position: relative; padding-left: 46px; margin-bottom: 44px; }
-.lines li::before { content: ""; position: absolute; left: 0; top: .5em; width: 22px; height: 22px; border-radius: 50%; background: var(--sun); }
-.lines b { font-weight: 700; }
+.lines { list-style: none; padding: 0; font-size: 66px; font-weight: 500; line-height: 1.36; }
+.lines li { position: relative; padding-left: 52px; margin-bottom: 40px; }
+.lines li::before { content: ""; position: absolute; left: 0; top: .5em; width: 26px; height: 26px; border-radius: 50%; background: var(--sun); }
+.lines b { font-weight: 700; white-space: nowrap; }
 
 /* 네 낱말 */
 .word { display: grid; place-items: center; border-radius: 50%; background: #fff;
-  font-family: var(--font-title); font-weight: 800; font-size: 118px; color: var(--fg);
+  font-family: var(--font-title); font-weight: 800; font-size: 132px; color: var(--fg);
   box-shadow: 0 20px 50px rgba(30, 127, 194, .2), inset 0 -14px 0 rgba(246, 183, 60, .35); }
-.note { font-size: 54px; font-weight: 600; text-align: center; }
+.note { font-size: 66px; font-weight: 600; text-align: center; }
 .note b { color: var(--accent); font-weight: 700; }
 
 /* 계단 */
 .stair { border-radius: 26px 26px 0 0; background: linear-gradient(180deg, #3A9BE0, var(--deep)); }
-.stair-lab { font-size: 52px; font-weight: 700; text-align: center; }
-.stair-lab small { display: block; font-size: 40px; font-weight: 500; color: var(--muted); margin-top: 6px; }
+.stair-lab { font-size: 62px; font-weight: 700; text-align: center; line-height: 1.2; }
+.stair-lab small { display: block; font-size: 48px; font-weight: 500; color: var(--muted); margin-top: 6px; }
 
 /* 비교 */
 .cmp { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 26px;
   border-radius: 40px; background: rgba(255, 255, 255, .7); box-shadow: 0 20px 50px rgba(30, 127, 194, .14); }
-.cmp .k { font-family: var(--font-title); font-weight: 800; font-size: 96px; line-height: 1.1; }
-.cmp p { font-size: 50px; font-weight: 600; line-height: 1.35; }
+.cmp .k { font-family: var(--font-title); font-weight: 800; font-size: 116px; line-height: 1.1; }
+.cmp p { font-size: 60px; font-weight: 600; line-height: 1.3; }
 .cmp.off { background: rgba(255, 255, 255, .45); box-shadow: none; }
 .cmp.off p { color: var(--muted); }
 .cmp.off .k { color: var(--muted); }
@@ -915,23 +915,30 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 .cmp.on .k { color: var(--accent); }
 
 /* ★ 명언 */
-.ask { font-weight: 700; font-size: 64px; color: var(--accent); text-align: center; line-height: 1.3; }
+.ask { font-weight: 700; font-size: 84px; color: var(--accent); text-align: center; line-height: 1.25; }
 .quote { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  font-family: var(--font-quote); font-size: 100px; line-height: 1.36; color: var(--fg);
+  font-family: var(--font-quote); font-size: 112px; line-height: 1.34; color: var(--fg);
   background: rgba(255, 255, 255, .66); border-radius: 44px; box-shadow: 0 24px 60px rgba(30, 127, 194, .16); }
-.quote::before { content: "★"; display: block; font-family: var(--font-body); font-size: 54px; line-height: 1; color: var(--sun); margin-bottom: 26px; }
-.quote.s { font-size: 84px; }
+.quote::before { content: "★"; display: block; font-family: var(--font-body); font-size: 60px; line-height: 1; color: var(--sun); margin-bottom: 24px; }
+.quote.s { font-size: 92px; }
 
-/* 목록 (오늘의 이야기·특강 요약) */
-.row { display: flex; align-items: center; gap: 30px; font-weight: 600; font-size: 54px; }
-.row .n { flex: none; width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center;
-  font-family: var(--font-title); font-weight: 800; font-size: 54px; color: #fff; background: var(--accent); }
-.row .t { flex: none; width: 110px; height: 110px; border-radius: 50%; background: var(--bg) 72% center / cover no-repeat;
-  border: 6px solid #fff; box-shadow: 0 10px 26px rgba(30, 127, 194, .22); }
-.row .t1 { background-image: var(--img-ch1); } .row .t2 { background-image: var(--img-ch2); } .row .t3 { background-image: var(--img-ch3); }
-.row .t4 { background-image: var(--img-ch4); } .row .t5 { background-image: var(--img-ch5); }
-.row b { color: var(--accent); font-family: var(--font-title); font-weight: 800; margin-right: 10px; }
+/* 특강 요약 */
+.row { display: flex; align-items: center; gap: 34px; font-weight: 600; font-size: 64px; }
+.row .n { flex: none; width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-title); font-weight: 800; font-size: 60px; color: #fff; background: var(--accent); }
 .row.five .n { background: var(--sun); color: var(--fg); }
+
+/* 오늘 나눌 이야기: 위 3장·아래 2장 카드, 그림은 위쪽에 */
+.card { display: flex; flex-direction: column; border-radius: 34px; background: #fff; overflow: hidden;
+  box-shadow: 0 22px 54px rgba(30, 127, 194, .2); }
+.card .pic { position: relative; flex: none; height: 245px; background: var(--bg) center 58% / cover no-repeat; }
+.card .pic b { position: absolute; left: 22px; top: 20px; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-title); font-weight: 800; font-size: 58px; line-height: 1; color: #fff; background: var(--accent);
+  box-shadow: 0 6px 16px rgba(15, 59, 102, .3); }
+.card .lab { flex: 1; display: grid; place-items: center; padding: 0 22px; text-align: center;
+  font-weight: 700; font-size: 64px; line-height: 1.14; }
+.card .p1 { background-image: var(--img-ch1); } .card .p2 { background-image: var(--img-ch2); } .card .p3 { background-image: var(--img-ch3); }
+.card .p4 { background-image: var(--img-ch4); } .card .p5 { background-image: var(--img-ch5); }
 </style>
 </head>
 <body>
@@ -939,21 +946,21 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 
   <template class="hz-layout" data-name="본문 (오른쪽 그림)">
     <section class="slide bg-light" data-title="새 슬라이드">
-      <h2 class="h2" style="left:150px;top:170px;width:1020px" data-anim="fade-down">제목을 입력하세요</h2>
-      <ul class="lines" style="left:150px;top:420px;width:1000px"><li data-anim="fade-up" data-step="1">내용을 입력하세요</li></ul>
-      <div class="art art1" style="left:1250px;top:150px;width:520px;height:800px" data-anim="blur-in" aria-hidden="true"></div>
+      <h2 class="h2" style="left:150px;top:150px;width:1640px" data-anim="fade-down">제목을 입력하세요</h2>
+      <ul class="lines" style="left:150px;top:400px;width:960px"><li data-anim="fade-up" data-step="1">내용을 입력하세요</li></ul>
+      <div class="art art1" style="left:1170px;top:390px;width:640px;height:480px" data-anim="blur-in" aria-hidden="true"></div>
     </section>
   </template>
   <template class="hz-layout" data-name="★ 한 문장">
     <section class="slide bg-warm" data-title="★ 한 문장">
-      <h2 class="ask" style="left:150px;top:200px;width:1620px" data-anim="fade-down">질문이나 앞 문장</h2>
-      <div class="quote" style="left:210px;top:350px;width:1500px;height:600px" data-anim="blur-in" data-step="1">교장 선생님의<br>한 문장</div>
+      <h2 class="ask" style="left:150px;top:180px;width:1620px" data-anim="fade-down">질문이나 앞 문장</h2>
+      <div class="quote" style="left:150px;top:340px;width:1620px;height:640px" data-anim="blur-in" data-step="1">교장 선생님의<br>한 문장</div>
     </section>
   </template>
   <template class="hz-layout" data-name="이야기 시작">
     <section class="slide bg-ch1" data-title="이야기 시작" data-transition="wipe" data-ambient="particles">
-      <p class="ch-num" style="left:150px;top:110px;width:400px" data-anim="pop">1</p>
-      <h2 class="ch-title" style="left:150px;top:450px;width:1150px" data-anim="split-words">이야기 제목</h2>
+      <p class="ch-num" style="left:150px;top:90px;width:400px" data-anim="pop">1</p>
+      <h2 class="ch-title" style="left:150px;top:440px;width:1300px" data-anim="split-words">이야기 제목</h2>
     </section>
   </template>
 
@@ -967,19 +974,19 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 2026학년도 2학기 학교장 특강을 시작합니다.</aside>
   </section>
   <section class="slide bg-light" data-id="s-today" data-title="오늘 나눌 다섯 가지 이야기" data-transition="push">
-    <h2 class="h2" style="left:150px;top:110px;width:1400px" data-anim="fade-down">오늘 나눌 다섯 가지 이야기</h2>
-    <div class="row" style="left:150px;top:280px;width:1640px;height:120px" data-anim="fade-right" data-step="1"><span class="t t1"></span><span><b>1</b>사람다운 사람</span></div>
-    <div class="row" style="left:150px;top:420px;width:1640px;height:120px" data-anim="fade-right" data-step="2"><span class="t t2"></span><span><b>2</b>스스로 설계하는 인생</span></div>
-    <div class="row" style="left:150px;top:560px;width:1640px;height:120px" data-anim="fade-right" data-step="3"><span class="t t3"></span><span><b>3</b>두려워하지 않는 도전</span></div>
-    <div class="row" style="left:150px;top:700px;width:1640px;height:120px" data-anim="fade-right" data-step="4"><span class="t t4"></span><span><b>4</b>좋은 인간관계</span></div>
-    <div class="row" style="left:150px;top:840px;width:1640px;height:120px" data-anim="fade-right" data-step="5"><span class="t t5"></span><span><b>5</b>진실되고 성실한 학교생활</span></div>
-    <aside class="notes">[리모컨] ‘다음’을 누를 때마다 한 줄씩 나와요(5줄).
+    <h2 class="h2 c" style="left:80px;top:36px;width:1760px" data-anim="fade-down">오늘 나눌 다섯 가지 이야기</h2>
+    <div class="card" style="left:80px;top:200px;width:560px;height:400px" data-anim="flip-in" data-step="1"><span class="pic p1"><b>1</b></span><span class="lab">사람다운 사람</span></div>
+    <div class="card" style="left:680px;top:200px;width:560px;height:400px" data-anim="flip-in" data-step="2"><span class="pic p2"><b>2</b></span><span class="lab">스스로 설계하는<br>인생</span></div>
+    <div class="card" style="left:1280px;top:200px;width:560px;height:400px" data-anim="flip-in" data-step="3"><span class="pic p3"><b>3</b></span><span class="lab">두려워하지 않는<br>도전</span></div>
+    <div class="card" style="left:380px;top:628px;width:560px;height:400px" data-anim="flip-in" data-step="4"><span class="pic p4"><b>4</b></span><span class="lab">좋은 인간관계</span></div>
+    <div class="card" style="left:980px;top:628px;width:560px;height:400px" data-anim="flip-in" data-step="5"><span class="pic p5"><b>5</b></span><span class="lab">진실되고 성실한<br>학교생활</span></div>
+    <aside class="notes">[리모컨] ‘다음’을 누를 때마다 이야기 카드가 하나씩 나와요(5장, 위 3장·아래 2장).
 오늘은 다섯 가지 이야기를 나누려고 합니다.</aside>
   </section>
   <section class="slide bg-ch1" data-id="s1-start" data-title="첫 번째 이야기: 사람다운 사람" data-transition="wipe" data-ambient="particles">
-    <p class="ch-num" style="left:150px;top:110px;width:400px" data-anim="pop">1</p>
-    <p class="ch-label" style="left:160px;top:370px;width:900px" data-anim="fade-right" data-delay="300">첫 번째 이야기</p>
-    <h2 class="ch-title" style="left:150px;top:450px;width:1150px" data-anim="split-words" data-delay="600">공부보다 먼저,<br>사람다운 사람이 되어라!</h2>
+    <p class="ch-num" style="left:150px;top:90px;width:400px" data-anim="pop">1</p>
+    <p class="ch-label" style="left:160px;top:350px;width:900px" data-anim="fade-right" data-delay="300">첫 번째 이야기</p>
+    <h2 class="ch-title" style="left:150px;top:440px;width:1300px" data-anim="split-words" data-delay="600">공부보다 먼저,<br>사람다운 사람이<br>되어라!</h2>
     <aside class="notes">[리모컨] ‘다음’을 누르면 다음 장으로 넘어가요.
 1. 공부보다 먼저, 사람다운 사람이 되어라!
 - 먼저, 사람다운 사람(예절, 존중, 배려, 책임)
@@ -987,9 +994,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 - 상대방을 존중하고 배려하며, 자신의 말과 행동에 책임을 지는 사람
 ★ “공부를 잘하는 사람보다 훌륭한 사람은 자신의 능력을 다른 사람을 위해 사용할 줄 아는 사람”</aside>
   </section>
-  <section class="slide bg-light" data-id="s1-words" data-title="먼저, 사람다운 사람" data-transition="slide">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></span>사람다운 사람</div>
-    <h2 class="h2 c" style="left:150px;top:170px;width:1620px" data-anim="fade-down">먼저, 사람다운 사람</h2>
+  <section class="slide bg-light" data-id="s1-words" data-title="사람다운 사람이란?" data-transition="slide">
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></span>사람다운 사람</div>
+    <h2 class="h2 c" style="left:150px;top:150px;width:1620px" data-anim="fade-down">사람다운 사람이란?</h2>
     <div class="word" style="left:181px;top:400px;width:340px;height:340px" data-anim="pop" data-step="1">예절</div>
     <div class="word" style="left:587px;top:400px;width:340px;height:340px" data-anim="pop" data-step="2">존중</div>
     <div class="word" style="left:993px;top:400px;width:340px;height:340px" data-anim="pop" data-step="3">배려</div>
@@ -1002,13 +1009,13 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “공부를 잘하는 사람보다 훌륭한 사람은 자신의 능력을 다른 사람을 위해 사용할 줄 아는 사람”</aside>
   </section>
   <section class="slide bg-light" data-id="s1-together" data-title="함께 성장하는 사람" data-transition="slide">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></span>사람다운 사람</div>
-    <h2 class="h2" style="left:150px;top:170px;width:1020px" data-anim="fade-down">함께 성장하는 사람</h2>
-    <ul class="lines" style="left:150px;top:420px;width:1000px">
-      <li data-anim="fade-up" data-step="1">자신의 성공만이 아닌 다른 사람과 <span data-emphasis="highlight" data-emphasis-step="3">함께 성장</span>할 줄 아는 사람</li>
-      <li data-anim="fade-up" data-step="2">상대방을 존중하고 배려하며, 자신의 말과 행동에 책임을 지는 사람</li>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></span>사람다운 사람</div>
+    <h2 class="h2" style="left:150px;top:150px;width:1640px" data-anim="fade-down">함께 성장하는 사람</h2>
+    <ul class="lines" style="left:150px;top:400px;width:960px">
+      <li data-anim="fade-up" data-step="1">자신의 성공만이 아닌 다른 사람과<br><span data-emphasis="highlight" data-emphasis-step="3">함께 성장</span>할 줄 아는 사람</li>
+      <li data-anim="fade-up" data-step="2">상대방을 존중하고 배려하며,<br>자신의 말과 행동에<br>책임을 지는 사람</li>
     </ul>
-    <div class="art art1" style="left:1250px;top:150px;width:520px;height:800px" data-anim="blur-in" data-delay="300" aria-hidden="true"></div>
+    <div class="art art1" style="left:1170px;top:390px;width:640px;height:480px" data-anim="blur-in" data-delay="300" aria-hidden="true"></div>
     <aside class="notes">[리모컨] ‘다음’을 누를 때마다 한 줄씩 나와요(2줄). 강조가 있으면 한 번 더.
 1. 공부보다 먼저, 사람다운 사람이 되어라!
 - 먼저, 사람다운 사람(예절, 존중, 배려, 책임)
@@ -1017,9 +1024,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “공부를 잘하는 사람보다 훌륭한 사람은 자신의 능력을 다른 사람을 위해 사용할 줄 아는 사람”</aside>
   </section>
   <section class="slide bg-warm" data-id="s1-quote" data-title="★ 공부를 잘하는 사람보다 훌륭한 사람은" data-transition="fade">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></span>사람다운 사람</div>
-    <h2 class="ask" style="left:150px;top:200px;width:1620px" data-anim="fade-down">공부를 잘하는 사람보다 훌륭한 사람은</h2>
-    <div class="quote" style="left:210px;top:350px;width:1500px;height:600px" data-anim="blur-in" data-step="1">자신의 능력을<br>다른 사람을 위해<br>사용할 줄 아는 사람</div>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></span>사람다운 사람</div>
+    <h2 class="ask" style="left:150px;top:180px;width:1620px" data-anim="fade-down">공부를 잘하는 사람보다 훌륭한 사람은</h2>
+    <div class="quote" style="left:150px;top:340px;width:1620px;height:640px" data-anim="blur-in" data-step="1">자신의 능력을<br>다른 사람을 위해<br>사용할 줄 아는 사람</div>
     <aside class="notes">[리모컨] ‘다음’ 한 번: 교장 선생님의 한 문장이 나와요. 한 번 더: 다음 장.
 1. 공부보다 먼저, 사람다운 사람이 되어라!
 - 먼저, 사람다운 사람(예절, 존중, 배려, 책임)
@@ -1028,9 +1035,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “공부를 잘하는 사람보다 훌륭한 사람은 자신의 능력을 다른 사람을 위해 사용할 줄 아는 사람”</aside>
   </section>
   <section class="slide bg-ch2" data-id="s2-start" data-title="두 번째 이야기: 스스로 설계하는 인생" data-transition="wipe" data-ambient="particles">
-    <p class="ch-num" style="left:150px;top:110px;width:400px" data-anim="pop">2</p>
-    <p class="ch-label" style="left:160px;top:370px;width:900px" data-anim="fade-right" data-delay="300">두 번째 이야기</p>
-    <h2 class="ch-title" style="left:150px;top:450px;width:1150px" data-anim="split-words" data-delay="600">자신의 인생을<br>스스로 설계하라!</h2>
+    <p class="ch-num" style="left:150px;top:90px;width:400px" data-anim="pop">2</p>
+    <p class="ch-label" style="left:160px;top:350px;width:900px" data-anim="fade-right" data-delay="300">두 번째 이야기</p>
+    <h2 class="ch-title" style="left:150px;top:440px;width:1300px" data-anim="split-words" data-delay="600">자신의 인생을<br>스스로 설계하라!</h2>
     <aside class="notes">[리모컨] ‘다음’을 누르면 다음 장으로 넘어가요.
 2. 자신의 인생을 스스로 설계하라!
 - 나 자신 알기(장점, 단점, 흥미, 능력 등)
@@ -1040,8 +1047,8 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “누군가가 만들어 주는 인생이 아니라, 여러분 스스로 만들어 가는 인생”</aside>
   </section>
   <section class="slide bg-light" data-id="s2-know" data-title="나 자신 알기" data-transition="push">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></span>스스로 설계하는 인생</div>
-    <h2 class="h2 c" style="left:150px;top:170px;width:1620px" data-anim="fade-down">나 자신 알기</h2>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></span>스스로 설계하는 인생</div>
+    <h2 class="h2 c" style="left:150px;top:150px;width:1620px" data-anim="fade-down">나 자신 알기</h2>
     <div class="word" style="left:181px;top:360px;width:340px;height:340px" data-anim="pop" data-step="1">장점</div>
     <div class="word" style="left:587px;top:360px;width:340px;height:340px" data-anim="pop" data-step="2">단점</div>
     <div class="word" style="left:993px;top:360px;width:340px;height:340px" data-anim="pop" data-step="3">흥미</div>
@@ -1055,15 +1062,15 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 - 작은 목표라도 매일 실천하는 사람(포기하지 않고 꾸준하게 노력하는 사람)
 ★ “누군가가 만들어 주는 인생이 아니라, 여러분 스스로 만들어 가는 인생”</aside>
   </section>
-  <section class="slide bg-light" data-id="s2-habit" data-title="목표를 세우고 스스로 실천하는 습관" data-transition="push">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></span>스스로 설계하는 인생</div>
-    <h2 class="h2" style="left:150px;top:170px;width:1620px" data-anim="fade-down">목표를 세우고 스스로 실천하는 습관</h2>
+  <section class="slide bg-light" data-id="s2-habit" data-title="스스로 실천하는 습관" data-transition="push">
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></span>스스로 설계하는 인생</div>
+    <h2 class="h2" style="left:150px;top:150px;width:1640px" data-anim="fade-down">스스로 실천하는 습관</h2>
     <div class="stair" style="left:190px;top:770px;width:460px;height:220px" data-anim="bar-grow" data-axis="y" data-step="1"></div>
-    <p class="stair-lab" style="left:150px;top:620px;width:540px" data-anim="fade-up" data-step="1" data-delay="350">목표 세우기<small>스스로 실천하는 습관</small></p>
+    <p class="stair-lab" style="left:120px;top:610px;width:600px" data-anim="fade-up" data-step="1" data-delay="350">목표 세우기<small>스스로 실천하는 습관</small></p>
     <div class="stair" style="left:730px;top:630px;width:460px;height:360px" data-anim="bar-grow" data-axis="y" data-step="2"></div>
-    <p class="stair-lab" style="left:690px;top:480px;width:540px" data-anim="fade-up" data-step="2" data-delay="350">매일 작은 실천<small>작은 목표라도 매일</small></p>
+    <p class="stair-lab" style="left:660px;top:470px;width:600px" data-anim="fade-up" data-step="2" data-delay="350">매일 작은 실천<small>작은 목표라도 매일</small></p>
     <div class="stair" style="left:1270px;top:490px;width:460px;height:500px" data-anim="bar-grow" data-axis="y" data-step="3"></div>
-    <p class="stair-lab" style="left:1230px;top:340px;width:540px" data-anim="fade-up" data-step="3" data-delay="350">포기하지 않고 꾸준히<small>꾸준하게 노력하는 사람</small></p>
+    <p class="stair-lab" style="left:1200px;top:330px;width:600px" data-anim="fade-up" data-step="3" data-delay="350">포기하지 않고 꾸준히<small>꾸준하게 노력하는 사람</small></p>
     <aside class="notes">[리모컨] ‘다음’을 누를 때마다 계단이 한 칸씩 올라가요(3번).
 2. 자신의 인생을 스스로 설계하라!
 - 나 자신 알기(장점, 단점, 흥미, 능력 등)
@@ -1073,9 +1080,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “누군가가 만들어 주는 인생이 아니라, 여러분 스스로 만들어 가는 인생”</aside>
   </section>
   <section class="slide bg-warm" data-id="s2-quote" data-title="★ 누군가가 만들어 주는 인생이 아니라" data-transition="fade">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></span>스스로 설계하는 인생</div>
-    <h2 class="ask" style="left:150px;top:200px;width:1620px" data-anim="fade-down">누군가가 만들어 주는 인생이 아니라</h2>
-    <div class="quote" style="left:210px;top:350px;width:1500px;height:600px" data-anim="blur-in" data-step="1">여러분 스스로<br>만들어 가는 인생</div>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></span>스스로 설계하는 인생</div>
+    <h2 class="ask" style="left:150px;top:180px;width:1620px" data-anim="fade-down">누군가가 만들어 주는 인생이 아니라</h2>
+    <div class="quote" style="left:150px;top:340px;width:1620px;height:640px" data-anim="blur-in" data-step="1">여러분 스스로<br>만들어 가는 인생</div>
     <aside class="notes">[리모컨] ‘다음’ 한 번: 교장 선생님의 한 문장이 나와요. 한 번 더: 다음 장.
 2. 자신의 인생을 스스로 설계하라!
 - 나 자신 알기(장점, 단점, 흥미, 능력 등)
@@ -1085,9 +1092,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “누군가가 만들어 주는 인생이 아니라, 여러분 스스로 만들어 가는 인생”</aside>
   </section>
   <section class="slide bg-ch3" data-id="s3-start" data-title="세 번째 이야기: 두려워하지 않는 도전" data-transition="wipe" data-ambient="particles">
-    <p class="ch-num" style="left:150px;top:110px;width:400px" data-anim="pop">3</p>
-    <p class="ch-label" style="left:160px;top:370px;width:900px" data-anim="fade-right" data-delay="300">세 번째 이야기</p>
-    <h2 class="ch-title" style="left:150px;top:450px;width:1150px" data-anim="split-words" data-delay="600">실패를 두려워하지 말고<br>도전하라!</h2>
+    <p class="ch-num" style="left:150px;top:90px;width:400px" data-anim="pop">3</p>
+    <p class="ch-label" style="left:160px;top:350px;width:900px" data-anim="fade-right" data-delay="300">세 번째 이야기</p>
+    <h2 class="ch-title" style="left:150px;top:440px;width:1300px" data-anim="split-words" data-delay="600">실패를<br>두려워하지 말고<br>도전하라!</h2>
     <aside class="notes">[리모컨] ‘다음’을 누르면 다음 장으로 넘어가요.
 3. 실패를 두려워하지 말고 도전하라!
 - 지금의 모습만이 자신의 미래를 결정하는 것은 아니다
@@ -1096,13 +1103,13 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “목표를 향해 얼마나 빨리 가느냐가 아니라, 포기하지 않고 자신의 길을 걸어가느냐”가 중요</aside>
   </section>
   <section class="slide bg-light" data-id="s3-start-point" data-title="실패는 끝이 아니라 출발점" data-transition="cover">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></span>두려워하지 않는 도전</div>
-    <h2 class="h2" style="left:150px;top:170px;width:1020px" data-anim="fade-down">실패는 끝이 아니라 출발점</h2>
-    <ul class="lines" style="left:150px;top:420px;width:1000px">
-      <li data-anim="fade-right" data-step="1">지금의 모습만이 자신의 미래를 결정하는 것은 아니다</li>
-      <li data-anim="fade-right" data-step="2">실패는 끝이 아니라 더 성장하기 위한 <span data-emphasis="highlight" data-emphasis-step="3">출발점</span></li>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></span>두려워하지 않는 도전</div>
+    <h2 class="h2" style="left:150px;top:150px;width:1640px" data-anim="fade-down">실패는 끝이 아니라 출발점</h2>
+    <ul class="lines" style="left:150px;top:400px;width:960px">
+      <li data-anim="fade-right" data-step="1">지금의 모습만이 자신의 미래를<br>결정하는 것은 아니다</li>
+      <li data-anim="fade-right" data-step="2">실패는 끝이 아니라<br>더 성장하기 위한 <span data-emphasis="highlight" data-emphasis-step="3">출발점</span></li>
     </ul>
-    <div class="art art3" style="left:1250px;top:150px;width:520px;height:800px" data-anim="blur-in" data-delay="300" aria-hidden="true"></div>
+    <div class="art art3" style="left:1170px;top:390px;width:640px;height:480px" data-anim="blur-in" data-delay="300" aria-hidden="true"></div>
     <aside class="notes">[리모컨] ‘다음’을 누를 때마다 한 줄씩 나와요(2줄). 강조가 있으면 한 번 더.
 3. 실패를 두려워하지 말고 도전하라!
 - 지금의 모습만이 자신의 미래를 결정하는 것은 아니다
@@ -1111,10 +1118,10 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “목표를 향해 얼마나 빨리 가느냐가 아니라, 포기하지 않고 자신의 길을 걸어가느냐”가 중요</aside>
   </section>
   <section class="slide bg-light" data-id="s3-compare" data-title="남이 아니라 어제의 나와 비교하기" data-transition="cover">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></span>두려워하지 않는 도전</div>
-    <h2 class="h2 c" style="left:150px;top:170px;width:1620px" data-anim="fade-down">누구와 비교할까요?</h2>
-    <div class="cmp off" style="left:150px;top:380px;width:740px;height:520px" data-anim="slide-right" data-step="1"><span class="k">남과 나</span><p>남과 비교하기보다</p></div>
-    <div class="cmp on" style="left:1030px;top:380px;width:740px;height:520px" data-anim="slide-left" data-step="2"><span class="k">어제의 나<br>오늘의 나</span><p>조금 더 성장했는지 비교하기</p></div>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></span>두려워하지 않는 도전</div>
+    <h2 class="h2 c" style="left:150px;top:150px;width:1620px" data-anim="fade-down">누구와 비교할까요?</h2>
+    <div class="cmp off" style="left:150px;top:380px;width:740px;height:560px" data-anim="slide-right" data-step="1"><span class="k">남과 나</span><p>남과 비교하기보다</p></div>
+    <div class="cmp on" style="left:1030px;top:380px;width:740px;height:560px" data-anim="slide-left" data-step="2"><span class="k">어제의 나<br>오늘의 나</span><p>조금 더 성장했는지 비교하기</p></div>
     <aside class="notes">[리모컨] ‘다음’ 두 번: 왼쪽, 오른쪽 차례로 나와요.
 3. 실패를 두려워하지 말고 도전하라!
 - 지금의 모습만이 자신의 미래를 결정하는 것은 아니다
@@ -1123,9 +1130,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “목표를 향해 얼마나 빨리 가느냐가 아니라, 포기하지 않고 자신의 길을 걸어가느냐”가 중요</aside>
   </section>
   <section class="slide bg-warm" data-id="s3-quote" data-title="★ 목표를 향해 얼마나 빨리 가느냐가 아니라" data-transition="fade">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></span>두려워하지 않는 도전</div>
-    <h2 class="ask" style="left:150px;top:200px;width:1620px" data-anim="fade-down">목표를 향해 얼마나 빨리 가느냐가 아니라</h2>
-    <div class="quote s" style="left:210px;top:350px;width:1500px;height:600px" data-anim="blur-in" data-step="1">포기하지 않고 자신의 길을<br>걸어가느냐가 중요합니다</div>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></span>두려워하지 않는 도전</div>
+    <h2 class="ask" style="left:150px;top:180px;width:1620px" data-anim="fade-down">목표를 향해 얼마나 빨리 가느냐가 아니라</h2>
+    <div class="quote s" style="left:150px;top:340px;width:1620px;height:640px" data-anim="blur-in" data-step="1">포기하지 않고 자신의 길을<br>걸어가느냐가 중요합니다</div>
     <aside class="notes">[리모컨] ‘다음’ 한 번: 교장 선생님의 한 문장이 나와요. 한 번 더: 다음 장.
 3. 실패를 두려워하지 말고 도전하라!
 - 지금의 모습만이 자신의 미래를 결정하는 것은 아니다
@@ -1134,9 +1141,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “목표를 향해 얼마나 빨리 가느냐가 아니라, 포기하지 않고 자신의 길을 걸어가느냐”가 중요</aside>
   </section>
   <section class="slide bg-ch4" data-id="s4-start" data-title="네 번째 이야기: 좋은 인간관계" data-transition="wipe" data-ambient="particles">
-    <p class="ch-num" style="left:150px;top:110px;width:400px" data-anim="pop">4</p>
-    <p class="ch-label" style="left:160px;top:370px;width:900px" data-anim="fade-right" data-delay="300">네 번째 이야기</p>
-    <h2 class="ch-title" style="left:150px;top:450px;width:1150px" data-anim="split-words" data-delay="600">좋은 인간관계를<br>만들어라!</h2>
+    <p class="ch-num" style="left:150px;top:90px;width:400px" data-anim="pop">4</p>
+    <p class="ch-label" style="left:160px;top:350px;width:900px" data-anim="fade-right" data-delay="300">네 번째 이야기</p>
+    <h2 class="ch-title" style="left:150px;top:440px;width:1300px" data-anim="split-words" data-delay="600">좋은 인간관계를<br>만들어라!</h2>
     <aside class="notes">[리모컨] ‘다음’을 누르면 다음 장으로 넘어가요.
 4. 좋은 인간관계를 만들어라!
 - 친구를 경쟁의 대상으로만 생각하지 말자
@@ -1146,13 +1153,13 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “인생에서 최고의 자산은 좋은 사람들과 함께 살아가는 능력”</aside>
   </section>
   <section class="slide bg-light" data-id="s4-friends" data-title="친구는 경쟁 상대만이 아니에요" data-transition="slide">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i class="on"></i><i></i></span>좋은 인간관계</div>
-    <h2 class="h2" style="left:150px;top:170px;width:1020px" data-anim="fade-down">친구는 경쟁 상대만이 아니에요</h2>
-    <ul class="lines" style="left:150px;top:420px;width:1000px">
-      <li data-anim="fade-left" data-step="1">친구를 경쟁의 대상으로만 생각하지 말자</li>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i class="on"></i><i></i></span>좋은 인간관계</div>
+    <h2 class="h2" style="left:150px;top:150px;width:1640px" data-anim="fade-down">친구는 경쟁 상대만이 아니에요</h2>
+    <ul class="lines" style="left:150px;top:400px;width:960px">
+      <li data-anim="fade-left" data-step="1">친구를 경쟁의 대상으로만<br>생각하지 말자</li>
       <li data-anim="fade-left" data-step="2"><span data-emphasis="underline" data-emphasis-step="3">좋은 친구</span>를 사귀자</li>
     </ul>
-    <div class="art art4" style="left:1250px;top:150px;width:520px;height:800px" data-anim="blur-in" data-delay="300" aria-hidden="true"></div>
+    <div class="art art4" style="left:1170px;top:390px;width:640px;height:480px" data-anim="blur-in" data-delay="300" aria-hidden="true"></div>
     <aside class="notes">[리모컨] ‘다음’을 누를 때마다 한 줄씩 나와요(2줄). 강조가 있으면 한 번 더.
 4. 좋은 인간관계를 만들어라!
 - 친구를 경쟁의 대상으로만 생각하지 말자
@@ -1162,13 +1169,13 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “인생에서 최고의 자산은 좋은 사람들과 함께 살아가는 능력”</aside>
   </section>
   <section class="slide bg-light" data-id="s4-respect" data-title="차이를 존중하고, 함께 기뻐하기" data-transition="slide">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i class="on"></i><i></i></span>좋은 인간관계</div>
-    <h2 class="h2" style="left:150px;top:170px;width:1020px" data-anim="fade-down">차이를 존중하고,<br>함께 기뻐하기</h2>
-    <ul class="lines" style="left:150px;top:420px;width:1000px">
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i class="on"></i><i></i></span>좋은 인간관계</div>
+    <h2 class="h2" style="left:150px;top:150px;width:1640px" data-anim="fade-down">차이를 존중하고, 함께 기뻐하기</h2>
+    <ul class="lines" style="left:150px;top:400px;width:960px">
       <li data-anim="fade-up" data-step="1">서로의 차이를 인정하고 존중하자</li>
-      <li data-anim="fade-up" data-step="2">어려울 때 손을 내밀고, 친구의 기쁨을 <span data-emphasis="highlight" data-emphasis-step="3">함께 기뻐할 줄 아는</span> 사람이 되자</li>
+      <li data-anim="fade-up" data-step="2">어려울 때 손을 내밀고,<br>친구의 기쁨을<br><span data-emphasis="highlight" data-emphasis-step="3">함께 기뻐할 줄 아는</span> 사람이 되자</li>
     </ul>
-    <div class="art art4" style="left:1250px;top:150px;width:520px;height:800px" data-anim="fade" data-delay="300" aria-hidden="true"></div>
+    <div class="art art4" style="left:1170px;top:390px;width:640px;height:480px" data-anim="fade" data-delay="300" aria-hidden="true"></div>
     <aside class="notes">[리모컨] ‘다음’을 누를 때마다 한 줄씩 나와요(2줄). 강조가 있으면 한 번 더.
 4. 좋은 인간관계를 만들어라!
 - 친구를 경쟁의 대상으로만 생각하지 말자
@@ -1178,9 +1185,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “인생에서 최고의 자산은 좋은 사람들과 함께 살아가는 능력”</aside>
   </section>
   <section class="slide bg-warm" data-id="s4-quote" data-title="★ 인생에서 최고의 자산은" data-transition="fade">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i class="on"></i><i></i></span>좋은 인간관계</div>
-    <h2 class="ask" style="left:150px;top:200px;width:1620px" data-anim="fade-down">인생에서 최고의 자산은</h2>
-    <div class="quote" style="left:210px;top:350px;width:1500px;height:600px" data-anim="blur-in" data-step="1">좋은 사람들과<br>함께 살아가는 능력</div>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i class="on"></i><i></i></span>좋은 인간관계</div>
+    <h2 class="ask" style="left:150px;top:180px;width:1620px" data-anim="fade-down">인생에서 최고의 자산은</h2>
+    <div class="quote" style="left:150px;top:340px;width:1620px;height:640px" data-anim="blur-in" data-step="1">좋은 사람들과<br>함께 살아가는 능력</div>
     <aside class="notes">[리모컨] ‘다음’ 한 번: 교장 선생님의 한 문장이 나와요. 한 번 더: 다음 장.
 4. 좋은 인간관계를 만들어라!
 - 친구를 경쟁의 대상으로만 생각하지 말자
@@ -1190,9 +1197,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “인생에서 최고의 자산은 좋은 사람들과 함께 살아가는 능력”</aside>
   </section>
   <section class="slide bg-ch5" data-id="s5-start" data-title="다섯 번째 이야기: 진실되고 성실한 학교생활" data-transition="wipe" data-ambient="particles">
-    <p class="ch-num" style="left:150px;top:110px;width:400px" data-anim="pop">5</p>
-    <p class="ch-label" style="left:160px;top:370px;width:900px" data-anim="fade-right" data-delay="300">다섯 번째 이야기</p>
-    <h2 class="ch-title" style="left:150px;top:450px;width:1150px" data-anim="split-words" data-delay="600">기산중학교 학교생활에<br>진실되고 성실하게<br>임하라!</h2>
+    <p class="ch-num" style="left:150px;top:90px;width:400px" data-anim="pop">5</p>
+    <p class="ch-label" style="left:160px;top:350px;width:900px" data-anim="fade-right" data-delay="300">다섯 번째 이야기</p>
+    <h2 class="ch-title" style="left:150px;top:440px;width:1300px" data-anim="split-words" data-delay="600">기산중학교 학교생활에<br>진실되고 성실하게<br>임하라!</h2>
     <aside class="notes">[리모컨] ‘다음’을 누르면 다음 장으로 넘어가요.
 5. 기산중학교 학교생활에 진실되고 성실하게 임하라!
 - 끊임없이 생각하고 실천하고 노력하라
@@ -1202,13 +1209,13 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “중학교 생활은 더 많은 배움과 성장을 위한 기초를 만드는 것이다”</aside>
   </section>
   <section class="slide bg-light" data-id="s5-a" data-title="생각하고, 실천하고, 노력하라" data-transition="zoom">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i></i><i class="on"></i></span>진실되고 성실한 학교생활</div>
-    <h2 class="h2" style="left:150px;top:170px;width:1020px" data-anim="fade-down">생각하고, 실천하고, 노력하라</h2>
-    <ul class="lines" style="left:150px;top:420px;width:1000px">
-      <li data-anim="fade-right" data-step="1">끊임없이 <b>생각하고 실천하고 노력</b>하라</li>
-      <li data-anim="fade-right" data-step="2">선생님과 친구들에게 <span data-emphasis="highlight" data-emphasis-step="3">감사하는 마음</span>을 갖고 생활하자</li>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i></i><i class="on"></i></span>진실되고 성실한 학교생활</div>
+    <h2 class="h2" style="left:150px;top:150px;width:1640px" data-anim="fade-down">생각하고, 실천하고, 노력하라</h2>
+    <ul class="lines" style="left:150px;top:400px;width:960px">
+      <li data-anim="fade-right" data-step="1">끊임없이<br><b>생각하고 실천하고 노력</b>하라</li>
+      <li data-anim="fade-right" data-step="2">선생님과 친구들에게<br><span data-emphasis="highlight" data-emphasis-step="3">감사하는 마음</span>을 갖고 생활하자</li>
     </ul>
-    <div class="art art5" style="left:1250px;top:150px;width:520px;height:800px" data-anim="blur-in" data-delay="300" aria-hidden="true"></div>
+    <div class="art art5" style="left:1170px;top:390px;width:640px;height:480px" data-anim="blur-in" data-delay="300" aria-hidden="true"></div>
     <aside class="notes">[리모컨] ‘다음’을 누를 때마다 한 줄씩 나와요(2줄). 강조가 있으면 한 번 더.
 5. 기산중학교 학교생활에 진실되고 성실하게 임하라!
 - 끊임없이 생각하고 실천하고 노력하라
@@ -1218,13 +1225,13 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “중학교 생활은 더 많은 배움과 성장을 위한 기초를 만드는 것이다”</aside>
   </section>
   <section class="slide bg-light" data-id="s5-b" data-title="좋은 친구, 꾸준한 습관" data-transition="zoom">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i></i><i class="on"></i></span>진실되고 성실한 학교생활</div>
-    <h2 class="h2" style="left:150px;top:170px;width:1020px" data-anim="fade-down">좋은 친구, 꾸준한 습관</h2>
-    <ul class="lines" style="left:150px;top:420px;width:1000px">
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i></i><i class="on"></i></span>진실되고 성실한 학교생활</div>
+    <h2 class="h2" style="left:150px;top:150px;width:1640px" data-anim="fade-down">좋은 친구, 꾸준한 습관</h2>
+    <ul class="lines" style="left:150px;top:400px;width:960px">
       <li data-anim="fade-up" data-step="1">좋은 친구 많이 만들자<br><b>친구는 인생의 자산</b>이다</li>
-      <li data-anim="fade-up" data-step="2">조금씩이라도 <span data-emphasis="underline" data-emphasis-step="3">꾸준히 노력하는 습관</span>을 만들어라</li>
+      <li data-anim="fade-up" data-step="2">조금씩이라도<br><span data-emphasis="underline" data-emphasis-step="3">꾸준히 노력하는 습관</span>을 만들어라</li>
     </ul>
-    <div class="art art5" style="left:1250px;top:150px;width:520px;height:800px" data-anim="fade" data-delay="300" aria-hidden="true"></div>
+    <div class="art art5" style="left:1170px;top:390px;width:640px;height:480px" data-anim="fade" data-delay="300" aria-hidden="true"></div>
     <aside class="notes">[리모컨] ‘다음’을 누를 때마다 한 줄씩 나와요(2줄). 강조가 있으면 한 번 더.
 5. 기산중학교 학교생활에 진실되고 성실하게 임하라!
 - 끊임없이 생각하고 실천하고 노력하라
@@ -1234,9 +1241,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “중학교 생활은 더 많은 배움과 성장을 위한 기초를 만드는 것이다”</aside>
   </section>
   <section class="slide bg-warm" data-id="s5-quote" data-title="★ 중학교 생활은" data-transition="fade">
-    <div class="where" style="left:150px;top:80px;width:1000px;height:60px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i></i><i class="on"></i></span>진실되고 성실한 학교생활</div>
-    <h2 class="ask" style="left:150px;top:200px;width:1620px" data-anim="fade-down">중학교 생활은</h2>
-    <div class="quote s" style="left:210px;top:350px;width:1500px;height:600px" data-anim="blur-in" data-step="1">더 많은 배움과 성장을 위한<br>기초를 만드는 것이다</div>
+    <div class="where" style="left:150px;top:64px;width:1200px;height:70px" data-anim="fade"><span class="dots"><i></i><i></i><i></i><i></i><i class="on"></i></span>진실되고 성실한 학교생활</div>
+    <h2 class="ask" style="left:150px;top:180px;width:1620px" data-anim="fade-down">중학교 생활은</h2>
+    <div class="quote s" style="left:150px;top:340px;width:1620px;height:640px" data-anim="blur-in" data-step="1">더 많은 배움과 성장을 위한<br>기초를 만드는 것이다</div>
     <aside class="notes">[리모컨] ‘다음’ 한 번: 교장 선생님의 한 문장이 나와요. 한 번 더: 다음 장.
 5. 기산중학교 학교생활에 진실되고 성실하게 임하라!
 - 끊임없이 생각하고 실천하고 노력하라
@@ -1246,24 +1253,24 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 ★ “중학교 생활은 더 많은 배움과 성장을 위한 기초를 만드는 것이다”</aside>
   </section>
   <section class="slide bg-light" data-id="s-summary" data-title="특강 요약" data-transition="push">
-    <h2 class="h2" style="left:150px;top:110px;width:1200px" data-anim="fade-down">특강 요약</h2>
-    <div class="row" style="left:150px;top:270px;width:1640px;height:110px" data-anim="slide-right" data-step="1"><span class="n">1</span>공부보다 먼저, 사람다운 사람이 되어라!</div>
-    <div class="row" style="left:150px;top:410px;width:1640px;height:110px" data-anim="slide-right" data-step="2"><span class="n">2</span>자신의 인생을 스스로 설계하라!</div>
-    <div class="row" style="left:150px;top:550px;width:1640px;height:110px" data-anim="slide-right" data-step="3"><span class="n">3</span>실패를 두려워하지 말고 도전하라!</div>
-    <div class="row" style="left:150px;top:690px;width:1640px;height:110px" data-anim="slide-right" data-step="4"><span class="n">4</span>좋은 인간관계를 만들어라!</div>
-    <div class="row five" style="left:150px;top:830px;width:1640px;height:110px" data-anim="slide-right" data-step="5"><span class="n">5</span>기산중학교 학교생활에 진실되고 성실하게 임하라!</div>
+    <h2 class="h2" style="left:150px;top:90px;width:1200px" data-anim="fade-down">특강 요약</h2>
+    <div class="row" style="left:150px;top:280px;width:1680px;height:120px" data-anim="slide-right" data-step="1"><span class="n">1</span>공부보다 먼저, 사람다운 사람이 되어라!</div>
+    <div class="row" style="left:150px;top:428px;width:1680px;height:120px" data-anim="slide-right" data-step="2"><span class="n">2</span>자신의 인생을 스스로 설계하라!</div>
+    <div class="row" style="left:150px;top:576px;width:1680px;height:120px" data-anim="slide-right" data-step="3"><span class="n">3</span>실패를 두려워하지 말고 도전하라!</div>
+    <div class="row" style="left:150px;top:724px;width:1680px;height:120px" data-anim="slide-right" data-step="4"><span class="n">4</span>좋은 인간관계를 만들어라!</div>
+    <div class="row five" style="left:150px;top:872px;width:1680px;height:120px" data-anim="slide-right" data-step="5"><span class="n">5</span>기산중학교 학교생활에 진실되고 성실하게 임하라!</div>
     <aside class="notes">[리모컨] ‘다음’을 누를 때마다 한 줄씩 나와요(5줄).
 오늘 이야기한 다섯 가지를 다시 짚어 봅니다.</aside>
   </section>
   <section class="slide bg-warm" data-id="s-shine" data-title="학교와 자신의 이름을 빛내는 사람은" data-transition="fade">
-    <h2 class="h2 c" style="left:150px;top:190px;width:1620px" data-anim="fade-down">학교와 자신의 이름을 빛내는 사람은!</h2>
-    <div class="quote s" style="left:210px;top:350px;width:1500px;height:600px" data-anim="blur-in" data-step="1">어디에서든 바른 인성과<br>성실한 태도로<br>자신의 삶을 살아가는 사람</div>
+    <h2 class="h2 c" style="left:100px;top:70px;width:1720px" data-anim="fade-down">학교와 자신의 이름을<br>빛내는 사람은!</h2>
+    <div class="quote s" style="left:150px;top:400px;width:1620px;height:600px" data-anim="blur-in" data-step="1">어디에서든 바른 인성과<br>성실한 태도로<br>자신의 삶을 살아가는 사람</div>
     <aside class="notes">[리모컨] ‘다음’ 한 번: 답이 나와요. 한 번 더: 다음 장.
 학교와 자신의 이름을 빛내는 사람은! 어디에서든 바른 인성과 성실한 태도로 자신의 삶을 살아가는 사람</aside>
   </section>
   <section class="slide bg-warm" data-id="s-success" data-title="인생의 성공이란" data-transition="zoom">
-    <h2 class="h2 c" style="left:150px;top:190px;width:1620px" data-anim="fade-down">인생의 성공이란!</h2>
-    <div class="quote s" style="left:160px;top:350px;width:1600px;height:620px" data-anim="blur-in" data-step="1">목표를 향해 얼마나 빨리 가느냐가 아니라,<br>포기하지 않고 목표를 향해<br>끈기 있게 걸어가는 사람</div>
+    <h2 class="h2 c" style="left:150px;top:130px;width:1620px" data-anim="fade-down">인생의 성공이란!</h2>
+    <div class="quote s" style="left:100px;top:340px;width:1720px;height:640px" data-anim="blur-in" data-step="1">목표를 향해 얼마나 빨리 가느냐가 아니라,<br>포기하지 않고 목표를 향해<br>끈기 있게 걸어가는 사람</div>
     <aside class="notes">[리모컨] ‘다음’ 한 번: 답이 나와요. 한 번 더: 마지막 인사.
 인생의 성공이란! 목표를 향해 얼마나 빨리 가느냐가 아니라, 포기하지 않고 목표를 향해 끈기 있게 걸어가는 사람</aside>
   </section>
