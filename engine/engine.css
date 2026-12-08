@@ -1,4 +1,4 @@
-/* ===== ENGINE v3.6 ===== */
+/* ===== ENGINE v3.7 ===== */
 /* HTMLzip 슬라이드 엔진 스타일
    - 필통·메뉴·필기·편집 UI와 모션 동작에 필요한 최소 스타일만 담는다.
    - 슬라이드의 외형(글자·색·배경)은 덱 디자인이 정한다.
@@ -785,6 +785,41 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 .hz-embed-form .hz-ef-row .hz-b { flex: none; height: auto; font-size: 18px; padding: 8px 14px; background: #1F2A4A; color: #fff; }
 .hz-embed-form.hz-small { gap: 8px; padding: 8px 12px; overflow: hidden; }
 .hz-embed-form.hz-small .hz-ef-t { font-size: 20px; }
+/* v3.7: 흐리게·고르기 (§4.3) */
+.hz-dimmed { opacity: .3 !important; }
+.hz-pick-dim { opacity: .3 !important; transition: opacity .5s; }
+.slide .hz-picked, .slide .hz-picked :is(h1, h2, h3, h4, h5, h6, b, strong) { color: var(--accent); }
+/* v3.7: 굴러가는 낱말 (§4.2). 원래 글자는 화면에서만 숨기고(인쇄·저장에는 원래 글자) 굴러가는 칸을 보여 준다 */
+@media screen { .hz-roll-on > .hz-roll-orig { display: none; } }
+.hz-roll-box { display: inline-block; position: relative; overflow: hidden; vertical-align: top; white-space: nowrap; height: var(--hz-lh); padding: 0 .08em; margin: 0 -.08em; box-sizing: content-box; text-indent: 0; }
+.hz-reel { display: flex; flex-direction: column; align-items: flex-start; will-change: transform; }
+[data-roll-align="right"] > .hz-roll-box .hz-reel { align-items: flex-end; }
+.hz-rw { display: block; height: var(--hz-lh); line-height: var(--hz-lh); white-space: nowrap; }
+.hz-rw-via { opacity: .55; }
+.hz-roll-m { position: absolute; left: 0; top: 0; visibility: hidden; white-space: nowrap; }
+/* v3.7: 사진 몽타주 (§4.3) */
+.hz-montage { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #000; pointer-events: none; }
+.hz-montage img { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; object-fit: cover; opacity: .55; }
+.hz-montage::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0, 0, 0, .1) 25%, rgba(0, 0, 0, .85) 100%); }
+.hz-mtop { z-index: 61 !important; }
+.hz-mflick, .hz-mflick * { color: transparent !important; -webkit-text-fill-color: transparent; }
+.hz-mflick { background-image: var(--hz-mimg); background-size: cover; background-position: center; -webkit-background-clip: text; background-clip: text; }
+/* v3.7: 원본 크게 보기·사진 카드 덱 (§4.3) */
+.hz-lb, .hz-gal { position: absolute; inset: 0; z-index: 70; background: rgba(0, 0, 0, .86); cursor: pointer; }
+.hz-lb-m { position: absolute; display: block; object-fit: contain; transform-origin: 0 0; border-radius: 10px; background: #000; will-change: transform, clip-path; }
+.hz-gcard { position: absolute; border-radius: 12px; overflow: hidden; background: #000; will-change: transform, opacity; }
+.hz-gcard::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); pointer-events: none; }
+.hz-gcard > img, .hz-gcard > video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hz-gal-label { position: absolute; left: 140px; right: 140px; top: 74px; display: flex; align-items: baseline; gap: 22px; color: #fff; pointer-events: none; z-index: 50; }
+.hz-gal-label .hz-gal-k { font-size: 28px; font-weight: 600; opacity: .7; }
+.hz-gal-label .hz-gal-t { font-size: 40px; font-weight: 800; }
+.hz-gal-label .hz-gal-n { margin-left: auto; font-size: 28px; font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }
+/* v3.7: 발표자 노트 토막 (§3.3) */
+.hz-n-clk { font-style: normal; color: var(--accent); margin: 0 .3em; font-size: .8em; }
+.hz-n-done { opacity: .45; }
+.hz-n-now { background: color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 6px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
+.hz-n-cue { font-style: normal; opacity: .6; }
+.hz-pnotes b, .hz-pw-n b { font-weight: 800; }
 @media print {
   @page { size: 1920px 1080px; margin: 0; }
   html.hz-on, html.hz-on body { height: auto; overflow: visible; background: none; }
@@ -796,6 +831,7 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
   }
   html.hz-on #deck > .slide[data-hidden] { display: none !important; }
   .hz-pre, .hz-gone { visibility: visible !important; }
+  .hz-dimmed, .hz-pick-dim { opacity: 1 !important; }
   [data-hz-runtime]:not([data-hz-runtime="w"]) { display: none !important; }
   [data-interact="flip"] > .front, [data-interact="flip"] > .back { transform: none !important; right: auto; width: calc(50% - 8px); }
   [data-interact="flip"] > .back { left: calc(50% + 8px); }
