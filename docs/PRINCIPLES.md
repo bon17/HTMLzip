@@ -503,7 +503,7 @@
 - **색**: `blue gold teal purple green red gray ink accent`. 밝은 덱·어두운 덱에 맞춰 엔진이 농도를 고른다. 강조는 덱의 `--accent`, 장면만 다르게 하려면 자료에 `"accent":"gold"`.
 - **자료는 받은 것만**: 수치·문구·좌표는 교과서와 선생님 자료에 있는 것만 쓴다. 추정으로 채우지 않고, 출처는 장면 밖에 적는다.
 - **쉬는 상태**: 썸네일·인쇄·편집·뒤로 돌아온 장은 마지막 칸 모습을 그린다. 편집 모드의 속성 패널 ‘모션’ 탭에서 장면 자료를 고칠 수 있다.
-- **도미노와 전후 변형 (v4.0)**: 도미노(`domino`)에 `"labels":"fall"`을 주면 처음에는 패와 연도(note)만 보이고 이름은 그 패가 넘어질 때 나타난다(학생이 다음 사건을 예상하게 할 때). 전후 변형(`morph`)의 바뀌기 전·뒤 이름표(`labels`의 a·b)는 왼쪽 위 큰 색 칩으로 보인다.
+- **도미노와 전후 변형 (v4.0–4.1)**: 도미노(`domino`)의 이름표는 그 패 위에 붙어 함께 넘어진다(서 있을 때는 패 윗부분, 넘어지면 패 가운데, 긴 이름은 두 줄). `"labels":"fall"`을 주면 처음에는 패와 연도(note)만 보이고 이름은 그 패가 넘어지기 직전에 나타난다(학생이 다음 사건을 예상하게 할 때). 전후 변형(`morph`)의 바뀌기 전·뒤 이름표(`labels`의 a·b)는 왼쪽 위 큰 색 칩으로 보인다.
 - **종류(kind) 38가지**: 내용의 꼴에 맞춘 장면 8가지(`dots` 점 입자, `timeline` 연표 이동, `map` 지도 변화, `network` 관계망, `morph` 전후 변형, `source` 사료 클로즈업, `flow` 흐름 입자, `fork` 갈림길)와 주제의 주인공 사물이 움직이는 장면 30가지(`pass seats shift patch cycle strata ladder throne grow streams stack scale tug tree pyramid counter curve race funnel trade spans venn domino orbit slice spread dig versus matrix journey`). 종류마다 자료 틀과 고르는 법은 기능 파일(`kits/slide-engine.html`) 맨 위 작성 안내의 [모션 장면]과 [장면 고르기]에 있다.
 - **고르는 법**: 주제마다 ‘화면의 주인공’(그 주제를 대표하는 사물 하나)과 ‘그 주제만의 움직임’을 먼저 한 줄씩 적고, 움직임이 닮은 kind를 고른다. 맞는 kind가 없으면 보통 슬라이드로 만든다. 같은 kind를 연달아 쓰지 않는다.
 - **지도 창고**: `map`은 실제 위성 지도(NASA Blue Marble) 위에 실제 위경도로 지점·경로·영역을 그린다. 지도 그림은 엔진이 아니라 덱 파일의 지도 창고(`<script type="application/json" id="hz-maps">`, 엔진 스크립트 바로 앞)에 든다. 지역은 `kr` 한반도, `kj` 한반도·일본, `ea` 동아시아, `eu` 유럽·지중해, `ua` 유라시아, `wd` 세계이고, 원본은 기능 파일에 있다. 덱에는 쓰는 지역 줄만 코드로 복사해 넣는다(그림이 커서 파일 크기의 대부분이다). 창고에 없는 범위는 `"bounds"`와 그림 자리(§6.3)로 대신한다. 지도 구석에 ‘위성 영상: NASA Blue Marble · 영역과 경로는 개략’이 저절로 붙는다.
