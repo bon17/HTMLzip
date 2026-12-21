@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style id="hz-engine-style">
-/* ===== ENGINE v3.8 ===== */
+/* ===== ENGINE v3.9 ===== */
 /* HTMLzip 슬라이드 엔진 스타일
    - 필통·메뉴·필기·편집 UI와 모션 동작에 필요한 최소 스타일만 담는다.
    - 슬라이드의 외형(글자·색·배경)은 덱 디자인이 정한다.
@@ -2436,12 +2436,12 @@ body { font-family: var(--font); color: var(--fg); }
 
 </main>
 <script id="hz-engine-script">
-// ===== ENGINE v3.8 =====
+// ===== ENGINE v3.9 =====
 // HTMLzip 슬라이드 엔진: 이동·필기·칠판·타이머·뽑기·화면 가리기·발표자 창·전체 화면·모션·수업 위젯·모션 장면·상호작용·편집·그림 넣기·저장·점검
 // 디자인은 정하지 않는다. 덱 디자인의 CSS 변수(--bg, --fg, --muted, --accent, --accent-2)를 읽어 쓴다.
 (() => {
 'use strict';
-const VERSION = '3.8';
+const VERSION = '3.9';
 if (window.__hzEngine) return;
 window.__hzEngine = VERSION;
 
@@ -2908,7 +2908,6 @@ function splitText(el, mode) {
 
 /* 줄 단위 글자 영역 (형광펜·밑줄·취소선 위치 계산) */
 function lineRects(el) {
-  const er = el.getBoundingClientRect();
   const lines = [];
   const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.nodeValue.trim() && !n.parentElement.closest('[data-hz-runtime]')) ? 1 : 3 });
   const range = doc.createRange();
@@ -2921,8 +2920,14 @@ function lineRects(el) {
       else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
     }
   }
-  const bl = el.clientLeft || 0, bt = el.clientTop || 0;
-  return lines.map(l => ({ x: (l.left - er.left) / scale - bl, y: (l.top - er.top) / scale - bt, w: (l.right - l.left) / scale, h: (l.bottom - l.top) / scale }));
+  // 기준점은 절대 위치 자식의 실제 원점으로 잰다. 줄이 바뀐 인라인 요소(<b> 등)는 첫 줄 조각이 원점이라
+  // 감싸는 상자의 왼쪽과 다르다 (v3.9: 두 줄에 걸친 형광펜·밑줄·취소선이 오른쪽으로 밀리던 문제)
+  const probe = h('span', { 'data-hz-runtime': '' });
+  Object.assign(probe.style, { position: 'absolute', left: '0px', top: '0px', width: '0px', height: '0px' });
+  el.appendChild(probe);
+  const o = probe.getBoundingClientRect();
+  probe.remove();
+  return lines.map(l => ({ x: (l.left - o.left) / scale, y: (l.top - o.top) / scale, w: (l.right - l.left) / scale, h: (l.bottom - l.top) / scale }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -3132,7 +3137,7 @@ function rollSet(el, i, animate) {
   r.reel.getAnimations().forEach(a => a.cancel()); r.box.getAnimations().forEach(a => a.cancel());
   r.i = i;
   const wTo = rollW(r, stops[i]);
-  if (!animate || from < 0 || from === i || st === 'off' || st === 'calm') { rollShow(r, stops[i]); r.box.style.width = wTo + 'px'; return 0; }
+  if (!animate || from < 0 || from === i || st === 'off' || st === 'calm') { rollShow(r, stops[i]); r.box.style.width = wTo ? wTo + 'px' : ''; return 0; } // 숨은 슬라이드에서는 폭을 잴 수 없으니 글자 폭을 따른다 (v3.9)
   // 스쳐 지나갈 낱말: 두 멈춤 사이의 ~낱말, 없으면 다른 멈춤 낱말(최대 3개)
   const words = rollWords(el), a = words.indexOf(stops[from]), b = words.indexOf(stops[i]);
   let via = words.slice(Math.min(a, b) + 1, Math.max(a, b)).filter(w => w.startsWith('~')).map(w => w.slice(1));
