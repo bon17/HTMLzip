@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style id="hz-engine-style">
-/* ===== ENGINE v4.1 ===== */
+/* ===== ENGINE v4.2 ===== */
 /* HTMLzip 슬라이드 엔진 스타일
    - 필통·메뉴·필기·편집 UI와 모션 동작에 필요한 최소 스타일만 담는다.
    - 슬라이드의 외형(글자·색·배경)은 덱 디자인이 정한다.
@@ -2436,12 +2436,12 @@ body { font-family: var(--font); color: var(--fg); }
 
 </main>
 <script id="hz-engine-script">
-// ===== ENGINE v4.1 =====
+// ===== ENGINE v4.2 =====
 // HTMLzip 슬라이드 엔진: 이동·필기·칠판·타이머·뽑기·화면 가리기·발표자 창·전체 화면·모션·수업 위젯·모션 장면·상호작용·편집·그림 넣기·저장·점검
 // 디자인은 정하지 않는다. 덱 디자인의 CSS 변수(--bg, --fg, --muted, --accent, --accent-2)를 읽어 쓴다.
 (() => {
 'use strict';
-const VERSION = '4.1';
+const VERSION = '4.2';
 if (window.__hzEngine) return;
 window.__hzEngine = VERSION;
 
@@ -4428,7 +4428,7 @@ const SCENE_KIND = {
     const byId = {}; B.forEach(b => { byId[b.id] = b; });
     const lay = st => {
       const rows = {}; B.forEach(b => { if (Number.isInteger(b[st])) (rows[b[st]] = rows[b[st]] || []).push(b); });
-      const nR = Math.max(0, ...Object.keys(rows).map(Number)) + 1, rh = Math.min(172, 470 / nR), out = {};
+      const nR = Math.max(0, ...Object.keys(rows).map(Number)) + 1, rh = Math.min(172, 500 / nR), out = {};
       Object.keys(rows).forEach(r => { const list = rows[r], sp = Math.min(480, 1640 / list.length); list.forEach((b, i) => { out[b.id] = { x: 960 + (i - (list.length - 1) / 2) * sp, y: 236 + r * rh, w: Math.min(440, sp - 36) }; }); });
       return out;
     };
@@ -4456,7 +4456,13 @@ const SCENE_KIND = {
           if (fresh) { g.shadowColor = col('hi', .9); g.shadowBlur = 22 + 10 * Math.sin(t * .004); } g.fill(); g.shadowBlur = 0;
           g.setLineDash(gone ? [10, 8] : []); g.strokeStyle = col(fresh ? 'hi' : (b.color || 'blue'), 1); g.lineWidth = 3.5; g.stroke(); g.setLineDash([]);
           text(b.name, b.x, b.y + (b.note ? -4 : 16), 46, 700, INK, 'center', b.w - 24); if (b.note) text(String(b.note), b.x, b.y + 38, 30, 500, MUTE, 'center', b.w - 20);
-          if (gone || fresh) { g.globalAlpha = b.al; g.fillStyle = col(gone ? 'red' : 'hi', 1); label(gone ? (L.gone || '없어짐') : (L.fresh || '새로 생김'), b.x, b.y + 98, 32, 'center'); }
+          // v4.2: '새로 생김'·'없어짐' 꼬리표는 상자 오른쪽 위 모서리 칩으로 (아래 줄 상자에 가려지지 않게)
+          if (gone || fresh) {
+            const tg = String(gone ? (L.gone || '없어짐') : (L.fresh || '새로 생김')); g.font = `800 28px ${E.FONT}`;
+            const tw = g.measureText(tg).width + 34, tx = b.x + b.w / 2 - 18 - tw, ty = b.y - 60 - 30;
+            g.globalAlpha = b.al; box(tx, ty, tw, 40, 20); g.fillStyle = col(gone ? 'red' : 'hi', 1); g.fill();
+            text(tg, tx + tw / 2, ty + 30, 28, 800, col('bg', 1), 'center');
+          }
         });
         // v4.0: 지금 상태 이름표를 왼쪽 위 큰 색 칩으로 (바뀌기 전 = 파랑, 바뀐 뒤 = 강조색)
         const nm = String((st === 'a' ? L.a : L.b) || (st === 'a' ? '바뀌기 전' : '바뀐 뒤')), cc = N[st === 'a' ? L.colorA : L.colorB] ? (st === 'a' ? L.colorA : L.colorB) : (st === 'a' ? 'blue' : 'hi'), la = ease((t - ts) / 500);
