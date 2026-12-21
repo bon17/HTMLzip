@@ -854,108 +854,117 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 @import url("https://maker-ssam.github.io/korean-ofl-fonts/fonts/noto-serif-kr/noto-serif-kr.css");
 @import url("https://maker-ssam.github.io/korean-ofl-fonts/fonts/hakgyoansim-santteutdotumthic/hakgyoansim-santteutdotumthic.css");
 /* ===== DECK DESIGN ===== */
-/* 조여 오는 밧줄 · 고1 한국사 「1910, 사라진 나라」 (교과서 132~135쪽)
-   교과서 134~135쪽의 밧줄 연표가 덱 전체를 묶는다. 조약마다 매듭이 하나씩 생기고 대한제국 둘레가 조여 든다.
-   먹 바탕 = 사건이 벌어지는 무대, 종이 바탕 = 사료를 읽는 책상.
-   색: 적 = 일본의 침탈, 회청 = 열강·국제 관계, 황금 = 대한제국의 대응.
-   글꼴: 제목·숫자·사료 본명조(Noto Serif KR), 개념·날짜·이름표 G마켓 산스, 본문 학교안심 산뜻돋움 (선생님 결정)
+/* 지워진 이름 · 고1 한국사 「1910, 사라진 나라」 (교과서 132~135쪽)
+   다큐멘터리 화보 같은 편집 디자인: 밝은 종이, 장식 없이 아주 큰 명조와 여백, 강조는 진홍 하나.
+   웅장함은 어둠이나 꾸밈이 아니라 글자의 크기와 여백에서 낸다. 장마다 주인공은 하나다.
+   색: 진홍 = 일본의 침탈, 회청 = 열강, 금 = 대한제국과 그 대응.
+   글꼴: 제목·숫자·사료 본명조(Noto Serif KR), 날짜·이름표 G마켓 산스, 본문 학교안심 산뜻돋움 (선생님 결정)
    G마켓 산스는 G마켓 무료 글꼴(상업 이용 가능, 글꼴 파일 판매 금지)이라 눈누 CDN에서 불러온다. */
 @font-face { font-family: "GmarketSans"; font-weight: 300; font-display: swap; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansLight.woff") format("woff"); }
 @font-face { font-family: "GmarketSans"; font-weight: 500; font-display: swap; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff") format("woff"); }
 @font-face { font-family: "GmarketSans"; font-weight: 700; font-display: swap; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff") format("woff"); }
 
 :root {
-  --ink: #171716; --paper: #E9E2D2; --gold: #C7A467; --red: #A62B24; --slate: #526878; --hemp: #9C8466;
-  --red-lit: #D0443A;
-  --bg: var(--ink); --fg: var(--paper); --muted: #B3AA98;
-  --accent: #C9473C; --accent-2: #7F97A8; --accent-ink: #ffffff; --surface: #22221F;
-  --highlight: rgba(199, 164, 103, .5);
-  --cover-bg: #2A2925; --cover-fg: var(--gold); --cover-size: 64px;
+  --ivory: #F4EFE5; --ink: #1D1B17; --gold: #A9843C; --gold-ink: #7A5A22; --red: #9E2A22; --slate: #3F5566;
+  --bg: var(--ivory); --fg: var(--ink); --muted: #6A6253;
+  --accent: var(--red); --accent-2: var(--slate); --accent-ink: #ffffff; --surface: #FBF8F1;
+  --highlight: rgba(214, 172, 84, .5);
+  --cover-bg: #E3D9C4; --cover-fg: var(--ink); --cover-size: 54px;
   --font-title: "Noto Serif KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", serif;
   --font-label: "GmarketSans", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   --font-body: "Hakgyoansim Santteutdotumthic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
-.slide { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 34px; line-height: 1.5; }
-/* 먹과 종이에 결을 준다 (내용 뒤에 깔리는 잔 얼룩) */
+.slide {
+  color: var(--fg); font-family: var(--font-body); font-size: 34px; line-height: 1.5; word-break: keep-all;
+  background: radial-gradient(120% 90% at 50% 38%, #FBF7EF 0%, var(--ivory) 55%, #E9E1D1 100%);
+}
+/* 종이 결 */
 .slide::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .47 0 0 0 0 .33 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.slide.paper {
-  --bg: var(--paper); --fg: var(--ink); --muted: #5B5447;
-  --accent: var(--red); --highlight: rgba(199, 164, 103, .55);
-  --cover-bg: #D8CFBB; --cover-fg: var(--ink); --surface: #F4EFE3;
-}
-.slide.paper::before { opacity: .16; mix-blend-mode: multiply; filter: invert(1); }
-
-/* 공통 글자 */
-.slide .t-serif { font-family: var(--font-title); font-weight: 900; letter-spacing: -.01em; line-height: 1.12; margin: 0; }
-.slide .t-label { font-family: var(--font-label); font-weight: 500; }
+/* 공통 */
+.slide .kicker { font-family: var(--font-label); font-weight: 700; font-size: 30px; letter-spacing: .08em; color: var(--red); margin: 0; white-space: nowrap; }
+.slide .h-title { font-family: var(--font-title); font-weight: 900; font-size: 76px; line-height: 1.12; letter-spacing: -.02em; margin: 0; }
 .slide .muted { color: var(--muted); }
 
-/* ── 01 표지: 날짜와 밧줄 ───────────────────────────── */
-.slide .cover-doc { object-fit: cover; object-position: center 40%; filter: grayscale(.35) sepia(.35) brightness(.5) contrast(1.05) blur(1.2px); border-radius: 4px; box-shadow: 0 40px 90px rgba(0, 0, 0, .6); }
-.slide .cover-veil { background: linear-gradient(90deg, var(--ink) 0, var(--ink) 38%, rgba(23, 23, 22, .62) 66%, rgba(23, 23, 22, .25) 100%), linear-gradient(0deg, rgba(23, 23, 22, .85) 0, rgba(23, 23, 22, 0) 40%); pointer-events: none; }
-.slide .date {
-  font-family: var(--font-title); font-weight: 900; font-size: 250px; line-height: 1; letter-spacing: -.035em;
-  font-variant-numeric: lining-nums; margin: 0; white-space: nowrap; color: var(--paper);
-  text-shadow: 0 6px 40px rgba(0, 0, 0, .55);
-}
-.slide .date-line { font-family: var(--font-body); font-weight: 500; font-size: 56px; line-height: 1.3; margin: 0; }
-.slide .cover-title h1 { font-family: var(--font-title); font-weight: 900; font-size: 128px; line-height: 1.05; letter-spacing: -.02em; margin: 0; }
-.slide .cover-title p { font-family: var(--font-label); font-weight: 500; font-size: 46px; color: var(--gold); margin: 26px 0 0 6px; letter-spacing: -.01em; }
-.slide .cover-foot { font-family: var(--font-label); font-weight: 300; font-size: 28px; color: var(--muted); }
+/* ── 01 표지: 1910. 08. 29. ─────────────────────────
+   몽타주(교과서 사진이 날짜 글자 안에서 넘어감)가 끝나면 병합 조칙 문서가 화면 가득 깔리고 날짜만 남는다. */
+.slide.cover { background: #EFE9DD; }
+.slide .bg-doc { object-fit: cover; object-position: 50% 30%; filter: grayscale(.6) sepia(.2) contrast(1.05) blur(1.2px); }
+.slide .bg-veil { pointer-events: none; background: linear-gradient(90deg, #EFE9DD 0, #EFE9DD 64%, rgba(239, 233, 221, .55) 80%, rgba(239, 233, 221, .1) 100%); }
+.slide .c-label { display: flex; align-items: center; gap: 22px; font-family: var(--font-label); font-weight: 700; font-size: 34px; letter-spacing: .1em; color: var(--red); margin: 0; white-space: nowrap; }
+.slide .c-label::before { content: ""; width: 80px; height: 4px; background: var(--red); }
+.slide .c-date { font-family: var(--font-title); font-weight: 900; font-size: 250px; line-height: 1; letter-spacing: -.035em; margin: 0; white-space: nowrap; color: var(--ink); font-variant-numeric: lining-nums; }
+.slide .c-line { font-family: var(--font-title); font-weight: 700; font-size: 60px; line-height: 1.3; margin: 0; white-space: nowrap; color: var(--ink); }
+.slide .c-line b { color: var(--red); font-weight: 900; }
+.slide .c-title { font-family: var(--font-title); font-weight: 900; font-size: 140px; line-height: 1.05; letter-spacing: -.025em; margin: 0; white-space: nowrap; color: var(--ink); }
+.slide .c-title b { color: var(--red); font-weight: 900; }
+.slide .c-sub { font-family: var(--font-label); font-weight: 500; font-size: 46px; margin: 0; white-space: nowrap; color: var(--ink); }
+.slide .c-foot { font-family: var(--font-label); font-weight: 300; font-size: 28px; color: var(--muted); margin: 0; white-space: nowrap; }
+.slide .c-rule { background: var(--red); }
 .slide .reel { pointer-events: none; }
+/* 어두운 판(시안 B) */
+.slide.cover.dark { background: #141312; }
+.slide.cover.dark .bg-doc { filter: grayscale(.5) sepia(.3) brightness(.55) blur(1.2px); }
+.slide.cover.dark .bg-veil { background: linear-gradient(90deg, #141312 0, #141312 64%, rgba(20, 19, 18, .6) 80%, rgba(20, 19, 18, .15) 100%); }
+.slide.cover.dark .c-date, .slide.cover.dark .c-line, .slide.cover.dark .c-title, .slide.cover.dark .c-sub { color: #F2EBDD; }
+.slide.cover.dark .c-line b, .slide.cover.dark .c-title b { color: #E0574B; }
+.slide.cover.dark .c-label { color: #E0574B; } .slide.cover.dark .c-label::before, .slide.cover.dark .c-rule { background: #E0574B; }
+.slide.cover.dark .c-foot { color: #A39A8A; }
 
-/* 밧줄: 꼰 줄무늬(패턴)를 굵은 선에 입힌다 */
-.slide .rope { pointer-events: none; overflow: visible; }
-.slide .rope .core { fill: none; stroke: #5B4936; stroke-width: 30; stroke-linecap: round; stroke-linejoin: round; }
-.slide .rope .twist { fill: none; stroke-width: 24; stroke-linecap: round; stroke-linejoin: round; }
-.slide .rope .branch { fill: none; stroke: var(--gold); stroke-width: 7; stroke-linecap: round; }
-
-/* ── 밧줄 연표 ─────────────────────────────────────── */
-.slide .tl-title { font-family: var(--font-title); font-weight: 900; font-size: 66px; line-height: 1.1; margin: 0; }
-.slide .legend { display: flex; justify-content: flex-end; gap: 34px; font-family: var(--font-label); font-weight: 500; font-size: 28px; color: var(--muted); align-items: center; }
+/* ── 연표: 연도 기둥 ───────────────────────────────── */
+.slide .legend { display: flex; justify-content: flex-end; gap: 34px; font-family: var(--font-label); font-weight: 500; font-size: 28px; color: var(--muted); align-items: center; white-space: nowrap; }
 .slide .legend span { display: inline-flex; align-items: center; gap: 12px; }
-.slide .legend i { display: inline-block; width: 16px; height: 34px; border-radius: 6px; }
-.slide .ev { text-align: center; }
-.slide .ev .d { position: absolute; left: 0; right: 0; top: 4px; font-family: var(--font-label); font-weight: 700; font-size: 30px; line-height: 1.2; color: var(--muted); letter-spacing: .01em; }
-.slide .ev .k { position: absolute; left: 50%; top: 92px; width: 36px; height: 66px; margin-left: -18px; border-radius: 14px; box-shadow: 0 0 0 5px var(--ink), 0 10px 24px rgba(0, 0, 0, .55); }
-.slide .ev .n { position: absolute; left: 0; right: 0; top: 172px; font-family: var(--font-body); font-weight: 500; font-size: 32px; line-height: 1.22; color: var(--paper); }
-/* 매듭 색: 침탈·열강·대한제국 */
-.slide .k-red, .slide .legend .k-red { background: repeating-linear-gradient(-40deg, var(--red-lit) 0 8px, #7A1E19 8px 13px); }
-.slide .k-slate, .slide .legend .k-slate { background: repeating-linear-gradient(-40deg, #7F97A8 0 8px, #3E5262 8px 13px); }
-.slide .k-gold, .slide .legend .k-gold { background: repeating-linear-gradient(-40deg, #E0C489 0 8px, #9C7F47 8px 13px); }
-.slide .ev-final .k { width: 50px; height: 92px; margin-left: -25px; top: 79px; }
-.slide .ev-final .n { font-family: var(--font-title); font-weight: 900; font-size: 44px; top: 178px; }
-.slide .ev-final .d { color: var(--paper); }
-.slide .ev-name { font-family: var(--font-body); font-weight: 500; font-size: 32px; line-height: 1.22; text-align: center; color: var(--paper); border-radius: 10px; }
-.slide .hague { font-family: var(--font-label); font-size: 28px; line-height: 1.25; text-align: right; color: var(--gold); }
-.slide .hague b { font-weight: 700; display: block; }
-.slide .hague span { font-weight: 300; }
+.slide .legend i, .slide .col i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; flex: none; }
+.slide .c-red { background: var(--red); } .slide .c-slate { background: var(--slate); } .slide .c-gold { background: var(--gold); }
+.slide .axis { pointer-events: none; overflow: visible; }
+.slide .axis line { stroke: var(--ink); stroke-width: 3; }
+.slide .axis path { fill: var(--ink); }
+.slide .year { font-family: var(--font-title); font-weight: 900; font-size: 84px; line-height: 1; letter-spacing: -.02em; margin: 0; color: var(--ink); white-space: nowrap; }
+.slide .year small { font-size: .62em; color: var(--muted); }
+.slide .col { display: flex; flex-direction: column; gap: 16px; }
+.slide .col > div { display: flex; gap: 16px; align-items: flex-start; }
+.slide .col i { margin-top: 12px; }
+.slide .col span { display: block; }
+.slide .col .m { font-family: var(--font-label); font-weight: 700; font-size: 26px; line-height: 1.2; color: var(--muted); letter-spacing: .02em; }
+.slide .col .n { font-size: 34px; line-height: 1.25; font-weight: 500; }
+.slide .col .treaty .n { font-family: var(--font-title); font-weight: 900; color: var(--red); }
+.slide .col .treaty .m { color: var(--red); }
+.slide .eulsa { display: flex; align-items: center; justify-content: center; font-family: var(--font-title); font-weight: 900; font-size: 40px; color: var(--red); border-radius: 10px; border: 3px solid var(--red); background: var(--surface); }
+.slide .verdict { font-family: var(--font-title); font-weight: 900; font-size: 36px; line-height: 1.25; color: var(--red); border-top: 3px solid var(--red); padding-top: 16px; margin: 0; }
+.slide .final {
+  display: flex; flex-direction: column; justify-content: center; padding: 0 34px;
+  background: var(--red); color: #FFF6EC; border-radius: 6px; box-shadow: 0 24px 50px rgba(120, 25, 20, .28);
+}
+.slide .final .m { font-family: var(--font-label); font-weight: 700; font-size: 30px; letter-spacing: .04em; opacity: .9; }
+.slide .final .n { font-family: var(--font-title); font-weight: 900; font-size: 74px; line-height: 1.1; }
+.slide .vline { background: rgba(29, 27, 23, .14); }
 
-/* ── 외교선 장면 (종이) ──────────────────────────────── */
-.slide .q-title { font-family: var(--font-title); font-weight: 900; font-size: 60px; line-height: 1.15; margin: 0; }
-.slide .powers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.slide .powers > div { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; height: 92px; border: 3px solid var(--ink); border-radius: 10px; font-family: var(--font-label); font-weight: 700; font-size: 28px; line-height: 1.1; }
-.slide .pw-limit { background: repeating-linear-gradient(-45deg, rgba(166, 43, 36, .55) 0 6px, transparent 6px 16px); }
-.slide .pw-taken { background: var(--red); color: #fff; border-color: var(--red); }
-.slide .pw-layer { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; pointer-events: none; }
-.slide .pw-layer > div { height: 92px; border-radius: 10px; border: 3px solid transparent; display: flex; align-items: center; justify-content: center; text-align: center; font-family: var(--font-label); font-weight: 700; font-size: 28px; line-height: 1.1; }
-.slide .pw-legend { font-family: var(--font-label); font-weight: 500; font-size: 28px; color: var(--muted); display: flex; gap: 26px; justify-content: flex-end; align-items: center; }
-.slide .pw-legend i { display: inline-block; width: 40px; height: 26px; border-radius: 5px; border: 2px solid var(--ink); vertical-align: -4px; margin-right: 10px; }
-.slide .scene-cap { font-family: var(--font-label); font-weight: 500; font-size: 28px; color: var(--muted); }
-.slide .scene-box { border-radius: 18px; background: #E1D9C6; box-shadow: inset 0 0 0 2px rgba(23, 23, 22, .12); }
-.slide .src { background: #F4EFE3; border-radius: 6px; padding: 22px 32px 24px; box-shadow: 0 2px 0 rgba(23, 23, 22, .1), 0 22px 40px rgba(23, 23, 22, .14); border-left: 10px solid var(--slate); }
-.slide .src.src-b { border-left-color: var(--red); }
-.slide .src header { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-label); font-size: 28px; margin-bottom: 12px; }
-.slide .src header b { font-weight: 700; }
-.slide .src header span { font-weight: 300; color: var(--muted); }
-.slide .src p { font-family: var(--font-title); font-weight: 500; font-size: 31px; line-height: 1.55; margin: 0; letter-spacing: -.01em; }
-.slide .src mark { background: none; color: inherit; white-space: nowrap; }
-.slide .tag { display: flex; align-items: center; justify-content: center; font-family: var(--font-label); font-weight: 700; font-size: 38px; border-radius: 12px; }
-.slide .tag-limit { color: var(--red); background: var(--paper); border: 4px solid var(--red); }
-.slide .tag-taken { color: #fff; background: var(--red); box-shadow: 0 12px 26px rgba(166, 43, 36, .35); }
+/* ── 사료 비교: 1904 대 1905 ───────────────────────── */
+.slide .side-year { font-family: var(--font-title); font-weight: 900; font-size: 128px; line-height: 1; letter-spacing: -.03em; margin: 0; color: var(--ink); }
+.slide .side-year.red { color: var(--red); }
+.slide .side-name { font-family: var(--font-label); font-weight: 700; font-size: 40px; line-height: 1.2; margin: 0; white-space: nowrap; }
+.slide .side-name small { display: block; font-weight: 300; font-size: 28px; color: var(--muted); margin-top: 8px; }
+.slide .quote { font-family: var(--font-title); font-weight: 500; font-size: 38px; line-height: 1.6; letter-spacing: -.01em; margin: 0; padding-left: 30px; border-left: 6px solid var(--ink); }
+.slide .quote mark { background: none; color: inherit; white-space: nowrap; font-weight: 900; }
+.slide .dia { overflow: visible; }
+.slide .dia rect { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.slide .dia rect.jp { fill: var(--red); stroke: none; }
+.slide .dia rect.adv { fill: #EFE7D6; stroke: var(--muted); stroke-dasharray: none; }
+.slide .dia text { font-family: var(--font-label); font-weight: 700; font-size: 32px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.slide .dia text.w { fill: #fff; }
+.slide .dia text.s { font-size: 28px; font-weight: 500; fill: var(--red); }
+.slide .dia .ln { fill: none; stroke: var(--ink); stroke-width: 4; }
+.slide .dia .ln-red { fill: none; stroke: var(--red); stroke-width: 4; }
+.slide .dia .ln-ghost { fill: none; stroke: #B9AF9C; stroke-width: 4; }
+.slide .dia .hd { fill: var(--ink); } .slide .dia .hd-red { fill: var(--red); }
+.slide .dia .x { fill: none; stroke: var(--red); stroke-width: 7; stroke-linecap: round; }
+.slide .mid { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ink); color: #fff; font-family: var(--font-label); font-weight: 700; font-size: 50px; box-shadow: 0 0 0 12px var(--ivory); }
+.slide .chip { display: flex; align-items: center; justify-content: center; font-family: var(--font-title); font-weight: 900; font-size: 60px; border-radius: 12px; }
+.slide .chip-out { color: var(--red); border: 5px solid var(--red); background: var(--surface); }
+.slide .chip-in { color: #FFF6EC; background: var(--red); box-shadow: 0 16px 34px rgba(120, 25, 20, .3); }
+.slide .why { font-size: 32px; line-height: 1.4; margin: 0; font-weight: 500; }
 </style>
 </head>
 <body>
@@ -964,9 +973,9 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
   <script type="application/json" class="hz-picker">{"번호 1~30": ["1번", "2번", "3번", "4번", "5번", "6번", "7번", "8번", "9번", "10번", "11번", "12번", "13번", "14번", "15번", "16번", "17번", "18번", "19번", "20번", "21번", "22번", "23번", "24번", "25번", "26번", "27번", "28번", "29번", "30번"]}</script>
 
   <!-- ===== 01 표지: 1910. 08. 29. ===== -->
-  <section class="slide" data-id="s01-date" data-title="1910. 08. 29." data-transition="circle" data-ambient="particles">
-    <img class="cover-doc" alt="한국의 병합 조칙 문서" data-placeholder="교과서 135쪽 · 한국의 ‘병합 조칙’ (표지 배경 종이 질감)" style="left:1180px;top:70px;width:640px;height:930px;rotate:3deg" data-anim="blur-in" data-duration="1600">
-    <div class="cover-veil" style="left:0px;top:0px;width:1920px;height:1080px"></div>
+  <section class="slide cover" data-id="s01-date" data-title="1910, 사라진 나라" data-transition="circle">
+    <img class="bg-doc" alt="한국의 병합 조칙 문서" data-placeholder="교과서 135쪽 · 한국의 ‘병합 조칙’ (표지 배경)" style="left:1140px;top:-30px;width:810px;height:1140px" data-anim="fade" data-delay="2600" data-duration="1600" data-ambient="float" data-check-ignore>
+    <div class="bg-veil" style="left:0px;top:0px;width:1920px;height:1080px"></div>
     <div class="reel" style="left:0px;top:0px;width:40px;height:40px" aria-hidden="true">
       <img hidden alt="러·일 전쟁을 풍자한 엽서" data-placeholder="교과서 132쪽 · 러·일 전쟁 풍자 엽서 (표지 몽타주용)" style="width:400px;height:300px">
       <img hidden alt="풍자화 「너무나 헌신적인」" data-placeholder="교과서 132쪽 · 「너무나 헌신적인」 풍자화 (표지 몽타주용)" style="width:400px;height:300px">
@@ -976,128 +985,114 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
       <img hidden alt="헤이그 특사 세 사람" data-placeholder="교과서 133쪽 · 헤이그 특사 이준·이상설·이위종 사진 (표지 몽타주용)" style="width:400px;height:300px">
       <img hidden alt="한·일 병합 조약 문서" data-placeholder="교과서 135쪽 · ‘한·일 병합 조약’ 문서 (표지 몽타주용)" style="width:400px;height:300px">
     </div>
-
-    <svg class="rope" viewBox="0 0 1920 1080" style="left:0px;top:0px;width:1920px;height:1080px" data-anim="draw" data-delay="3000" data-duration="1500" aria-hidden="true">
-      <defs><pattern id="tw-cover-b" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="20" height="20" fill="#A88D6B"/><rect width="8" height="20" fill="#6E5840"/></pattern></defs>
-      <path class="core" d="M -40 470 C 260 430 520 500 820 455 S 1380 410 1700 470 S 1880 520 1980 500"/>
-      <path class="twist" stroke="url(#tw-cover-b)" d="M -40 470 C 260 430 520 500 820 455 S 1380 410 1700 470 S 1880 520 1980 500"/>
-    </svg>
-    <h1 class="date" style="left:112px;top:300px;width:1720px" data-anim="montage" data-exit="dim" data-exit-step="1">1910. 08. 29.</h1>
-    <svg class="rope" viewBox="0 0 1920 1080" style="left:0px;top:0px;width:1920px;height:1080px" data-anim="draw" data-delay="3200" data-duration="1500" aria-hidden="true">
-      <defs>
-        <pattern id="tw-cover-f" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="20" height="20" fill="#B79C78"/><rect width="8" height="20" fill="#735C42"/></pattern>
-        <clipPath id="cl-cover-f"><rect x="300" y="0" width="150" height="1080"/><rect x="905" y="0" width="120" height="1080"/><rect x="1410" y="0" width="140" height="1080"/></clipPath>
-      </defs>
-      <g clip-path="url(#cl-cover-f)">
-        <path class="core" d="M -40 470 C 260 430 520 500 820 455 S 1380 410 1700 470 S 1880 520 1980 500"/>
-        <path class="twist" stroke="url(#tw-cover-f)" d="M -40 470 C 260 430 520 500 820 455 S 1380 410 1700 470 S 1880 520 1980 500"/>
-      </g>
-    </svg>
-    <p class="date-line" style="left:124px;top:640px;width:1100px" data-anim="fade-up" data-delay="3900" data-exit="fade-out" data-exit-step="1">이날, 한 나라가 사라졌습니다.</p>
-    <div class="cover-title" style="left:120px;top:620px;width:1300px">
-      <h1 data-anim="split-chars" data-step="1">1910, 사라진 나라</h1>
-      <p data-anim="fade-up" data-step="1" data-delay="700">일본의 침략과 국권 피탈</p>
-    </div>
-    <p class="cover-foot" style="left:124px;top:972px;width:900px" data-anim="fade" data-delay="4300">고1 한국사 · 교과서 132–135쪽</p>
-    <aside class="notes">(불을 끄고 시작) 화면이 열리면 교과서 사진들이 날짜 글자 안에서 번쩍이다가 날짜만 남고, 밧줄이 날짜를 엮습니다. **이날 무슨 일이 있었을까?** (대답을 두세 개 듣기) ▶ 제목이 뜨고 날짜는 흐려집니다. 제목의 ‘나라’가 무엇을 뜻할지 생각해 보자.</aside>
+    <p class="c-label" style="left:124px;top:214px;width:900px" data-anim="fade-right" data-delay="3000">대한제국 마지막 날</p>
+    <h1 class="c-date" style="left:108px;top:290px;width:1720px" data-anim="montage" data-exit="dim" data-exit-step="1">1910. 08. 29.</h1>
+    <div class="c-rule" style="left:124px;top:600px;width:120px;height:6px" data-anim="wipe" data-delay="3300" data-exit="fade-out" data-exit-step="1"></div>
+    <p class="c-line" style="left:120px;top:640px;width:1400px" data-anim="fade-up" data-delay="3600" data-exit="fade-out" data-exit-step="1">이날, 한 나라가 <b>사라졌습니다.</b></p>
+    <h2 class="c-title" style="left:116px;top:600px;width:1500px" data-anim="fade-up" data-step="1" data-delay="400">1910, <b>사라진 나라</b></h2>
+    <p class="c-sub" style="left:124px;top:780px;width:1200px" data-anim="fade-up" data-step="1" data-delay="900">일본의 침략과 국권 피탈</p>
+    <p class="c-foot" style="left:124px;top:960px;width:900px" data-anim="fade" data-delay="4000">고1 한국사 · 교과서 132–135쪽</p>
+    <aside class="notes">(불을 끄고 시작) 화면이 열리면 교과서 사진들이 날짜 글자 안에서 점점 빠르게 넘어가다가, 병합 조칙 문서 위에 날짜만 남습니다. **이날 무슨 일이 있었을까?** (대답을 두세 개 듣기) ▶ 날짜가 흐려지고 제목이 뜹니다. 제목의 ‘나라’가 무엇을 뜻할지 생각해 보자.</aside>
   </section>
 
-  <!-- ===== 36 한 줄로 보는 국권 침탈 (대표 장 1: 밧줄 연표) ===== -->
-  <section class="slide" data-id="s36-rope" data-title="한 줄로 보는 국권 침탈" data-transition="wipe">
-    <h2 class="tl-title" style="left:120px;top:52px;width:900px" data-anim="blur-in">한 줄로 보는 국권 침탈</h2>
-    <div class="legend" style="left:1060px;top:66px;width:740px" data-anim="fade" data-delay="300">
-      <span><i class="k-red"></i>일본의 침탈</span><span><i class="k-slate"></i>열강</span><span><i class="k-gold"></i>대한제국의 대응</span>
+  <!-- ===== 36 한눈에 보는 국권 피탈 (대표 장 1: 연도 기둥) ===== -->
+  <section class="slide" data-id="s36-timeline" data-title="한눈에 보는 국권 피탈" data-transition="wipe">
+    <p class="kicker" style="left:130px;top:84px;width:900px" data-anim="fade">국권 피탈 과정 · 1902 – 1910</p>
+    <h2 class="h-title" style="left:126px;top:126px;width:1000px" data-anim="blur-in">한눈에 보는 국권 피탈</h2>
+    <div class="legend" style="left:1080px;top:150px;width:720px" data-anim="fade" data-delay="600">
+      <span><i class="c-red"></i>일본의 침탈</span><span><i class="c-slate"></i>열강</span><span><i class="c-gold"></i>대한제국의 대응</span>
     </div>
-
-    <!-- 밧줄 1줄: 1902~1904 (왼쪽 → 오른쪽) -->
-    <svg class="rope" viewBox="0 0 1920 1080" style="left:0px;top:0px;width:1920px;height:1080px" data-anim="draw" data-delay="400" data-duration="1300" aria-hidden="true">
-      <defs><pattern id="tw-r1" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="20" height="20" fill="#A88D6B"/><rect width="8" height="20" fill="#6E5840"/></pattern></defs>
-      <path class="core" d="M 110 290 L 1740 290"/>
-      <path class="twist" stroke="url(#tw-r1)" d="M 110 290 L 1740 290"/>
+    <svg class="axis" viewBox="0 0 1690 30" style="left:120px;top:250px;width:1690px;height:30px" data-anim="draw" data-delay="800" data-duration="1400" aria-hidden="true">
+      <line x1="0" y1="15" x2="1690" y2="15"/>
+      <path d="M5 3 L17 15 L5 27 L-7 15 Z"/><path d="M435 3 L447 15 L435 27 L423 15 Z"/><path d="M865 3 L877 15 L865 27 L853 15 Z"/><path d="M1295 3 L1307 15 L1295 27 L1283 15 Z"/>
     </svg>
-    <div class="ev" style="left:140px;top:165px;width:300px;height:250px" data-anim="drop" data-step="1"><span class="d">1902. 1.</span><span class="k k-slate"></span><span class="n">제1차 영·일 동맹</span></div>
-    <div class="ev" style="left:465px;top:165px;width:300px;height:250px" data-anim="drop" data-step="1" data-delay="180"><span class="d">1904. 1.</span><span class="k k-gold"></span><span class="n">대한제국<br>국외 중립 선언</span></div>
-    <div class="ev" style="left:790px;top:165px;width:300px;height:250px" data-anim="drop" data-step="1" data-delay="360"><span class="d">1904. 2.</span><span class="k k-slate"></span><span class="n">러·일 전쟁</span></div>
-    <div class="ev" style="left:1115px;top:165px;width:300px;height:250px" data-anim="drop" data-step="1" data-delay="540"><span class="d">1904. 2.</span><span class="k k-red"></span><span class="n">한·일 의정서</span></div>
-    <div class="ev" style="left:1440px;top:165px;width:300px;height:250px" data-anim="drop" data-step="1" data-delay="720"><span class="d">1904. 8.</span><span class="k k-red"></span><span class="n">제1차 한·일 협약</span></div>
+    <div class="vline" style="left:535px;top:300px;width:2px;height:650px" data-anim="fade" data-delay="1300"></div>
+    <div class="vline" style="left:965px;top:300px;width:2px;height:650px" data-anim="fade" data-delay="1500"></div>
+    <div class="vline" style="left:1395px;top:300px;width:2px;height:650px" data-anim="fade" data-delay="1700"></div>
 
-    <!-- 밧줄 2줄: 1905 (오른쪽 → 왼쪽) -->
-    <svg class="rope" viewBox="0 0 1920 1080" style="left:0px;top:0px;width:1920px;height:1080px" data-anim="draw" data-step="2" data-duration="1300" aria-hidden="true">
-      <defs><pattern id="tw-r2" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="20" height="20" fill="#A88D6B"/><rect width="8" height="20" fill="#6E5840"/></pattern></defs>
-      <path class="core" d="M 1740 290 A 150 150 0 0 1 1740 590 L 180 590"/>
-      <path class="twist" stroke="url(#tw-r2)" d="M 1740 290 A 150 150 0 0 1 1740 590 L 180 590"/>
-    </svg>
-    <div class="ev" style="left:1440px;top:465px;width:300px;height:250px" data-anim="pop" data-step="2" data-delay="700"><span class="d">1905. 7.</span><span class="k k-slate"></span><span class="n">가쓰라·태프트<br>밀약</span></div>
-    <div class="ev" style="left:1115px;top:465px;width:300px;height:250px" data-anim="pop" data-step="2" data-delay="880"><span class="d">1905. 8.</span><span class="k k-slate"></span><span class="n">제2차 영·일 동맹</span></div>
-    <div class="ev" style="left:790px;top:465px;width:300px;height:250px" data-anim="pop" data-step="2" data-delay="1060"><span class="d">1905. 9.</span><span class="k k-slate"></span><span class="n">포츠머스 조약</span></div>
-    <div class="ev" style="left:450px;top:465px;width:300px;height:170px" data-anim="pop" data-step="3"><span class="d">1905. 11.</span><span class="k k-red"></span></div>
-    <div class="ev-name" style="left:480px;top:632px;width:240px;height:96px" data-anim="fade" data-step="3" data-interact="reveal" data-cover-text="?">을사늑약</div>
+    <!-- 1902~1904 -->
+    <h3 class="year" style="left:125px;top:300px;width:390px" data-anim="fade-up" data-step="1"><small>1902–</small>1904</h3>
+    <div class="col" style="left:125px;top:420px;width:390px" data-anim="stagger" data-gap="160" data-step="1" data-delay="250">
+      <div><i class="c-slate"></i><span><span class="m">1902. 1.</span><span class="n">제1차 영·일 동맹</span></span></div>
+      <div><i class="c-gold"></i><span><span class="m">1904. 1.</span><span class="n">국외 중립 선언</span></span></div>
+      <div><i class="c-slate"></i><span><span class="m">1904. 2.</span><span class="n">러·일 전쟁</span></span></div>
+      <div class="treaty"><i class="c-red"></i><span><span class="m">1904. 2.</span><span class="n">한·일 의정서</span></span></div>
+      <div class="treaty"><i class="c-red"></i><span><span class="m">1904. 8.</span><span class="n">제1차 한·일 협약</span></span></div>
+    </div>
+    <p class="verdict" style="left:125px;top:884px;width:390px" data-anim="fade-up" data-step="1" data-delay="1300">간섭이 시작되다</p>
 
-    <!-- 곁가지: 헤이그 특사 (황금) -->
-    <svg class="rope" viewBox="0 0 1920 1080" style="left:0px;top:0px;width:1920px;height:1080px" data-anim="draw" data-step="4" data-duration="1100" aria-hidden="true">
-      <path class="branch" d="M 566 612 C 420 640 335 690 335 742 C 335 800 420 852 540 872"/>
-    </svg>
-    <div class="hague" style="left:56px;top:690px;width:262px" data-anim="fade-left" data-step="4" data-delay="500"><b>1907. 6.</b><b>헤이그 특사</b><span>퇴위의 구실이 됨</span></div>
+    <!-- 1905 -->
+    <h3 class="year" style="left:555px;top:300px;width:390px" data-anim="fade-up" data-step="2">1905</h3>
+    <div class="col" style="left:555px;top:420px;width:390px" data-anim="stagger" data-gap="160" data-step="2" data-delay="250">
+      <div><i class="c-slate"></i><span><span class="m">1905. 7.</span><span class="n">가쓰라·태프트 밀약</span></span></div>
+      <div><i class="c-slate"></i><span><span class="m">1905. 8.</span><span class="n">제2차 영·일 동맹</span></span></div>
+      <div><i class="c-slate"></i><span><span class="m">1905. 9.</span><span class="n">포츠머스 조약</span></span></div>
+    </div>
+    <div class="col treaty-m" style="left:555px;top:698px;width:390px" data-anim="fade" data-step="3">
+      <div class="treaty"><i class="c-red"></i><span><span class="m">1905. 11.</span></span></div>
+    </div>
+    <div class="eulsa" style="left:589px;top:742px;width:300px;height:96px" data-anim="pop" data-step="3" data-delay="250" data-interact="reveal" data-cover-text="?">을사늑약</div>
+    <p class="verdict" style="left:555px;top:884px;width:390px" data-anim="fade-up" data-step="4" data-delay="700">외교권을 빼앗기다</p>
 
-    <!-- 밧줄 3줄: 1907~1910 (왼쪽 → 오른쪽) -->
-    <svg class="rope" viewBox="0 0 1920 1080" style="left:0px;top:0px;width:1920px;height:1080px" data-anim="draw" data-step="5" data-duration="1300" aria-hidden="true">
-      <defs><pattern id="tw-r3" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="20" height="20" fill="#A88D6B"/><rect width="8" height="20" fill="#6E5840"/></pattern></defs>
-      <path class="core" d="M 180 590 A 150 150 0 0 0 180 890 L 1810 890"/>
-      <path class="twist" stroke="url(#tw-r3)" d="M 180 590 A 150 150 0 0 0 180 890 L 1810 890"/>
-    </svg>
-    <div class="ev" style="left:410px;top:765px;width:300px;height:250px" data-anim="drop" data-step="5" data-delay="700"><span class="d">1907. 7.</span><span class="k k-red"></span><span class="n">고종 강제 퇴위<br>한·일 신협약</span></div>
-    <div class="ev" style="left:780px;top:765px;width:300px;height:250px" data-anim="drop" data-step="5" data-delay="880"><span class="d">1907. 8.</span><span class="k k-red"></span><span class="n">군대 강제 해산</span></div>
-    <div class="ev" style="left:1120px;top:765px;width:300px;height:250px" data-anim="drop" data-step="5" data-delay="1060"><span class="d">이후</span><span class="k k-red"></span><span class="n">사법권·경찰권<br>장악</span></div>
-    <div class="ev ev-final" style="left:1460px;top:765px;width:300px;height:250px" data-anim="drop" data-step="6" data-emphasis="glow" data-emphasis-step="7"><span class="d">1910. 8.</span><span class="k k-red"></span><span class="n">국권 피탈</span></div>
-    <aside class="notes">교과서 134~135쪽의 밧줄 연표입니다. 사건마다 매듭이 하나씩 묶입니다. ▶ 1902년부터 1904년까지, 전쟁과 간섭. **중립을 선언했는데도 일본군이 들어왔다**는 점을 짚습니다. ▶ 1905년, 미국·영국·러시아가 차례로 일본의 한국 지배를 인정합니다. 세 나라 모두 대한제국과는 의논하지 않았습니다. ▶ 11월 매듭이 생깁니다. 이 매듭은 무엇일까? (예측 듣기) ▶ 가리개가 열리며 ‘을사늑약’. ▶ 외교권을 잃은 황제의 대응, 헤이그 특사가 황금 곁가지로 갈라져 나왔다가 고종 강제 퇴위에서 다시 만납니다. 특사 파견을 구실로 삼은 쪽은 일본입니다. ▶ 1907년 이후 내정, 군대, 사법과 경찰까지. ▶ 1910년 8월, 국권 피탈. ▶ 하루 만에 일어난 일이었을까? (매듭이 빛남)</aside>
+    <!-- 1907 -->
+    <h3 class="year" style="left:985px;top:300px;width:390px" data-anim="fade-up" data-step="5">1907</h3>
+    <div class="col" style="left:985px;top:420px;width:390px" data-anim="stagger" data-gap="200" data-step="5" data-delay="250">
+      <div><i class="c-gold"></i><span><span class="m">1907. 6.</span><span class="n">헤이그 특사 파견</span></span></div>
+      <div class="treaty"><i class="c-red"></i><span><span class="m">1907. 7.</span><span class="n">고종 강제 퇴위,<br>한·일 신협약</span></span></div>
+      <div><i class="c-red"></i><span><span class="m">1907. 8.</span><span class="n">군대 강제 해산</span></span></div>
+    </div>
+    <p class="verdict" style="left:985px;top:884px;width:390px" data-anim="fade-up" data-step="5" data-delay="1200">내정과 군대를 빼앗기다</p>
+
+    <!-- 1910 -->
+    <h3 class="year" style="left:1415px;top:300px;width:390px" data-anim="fade-up" data-step="6">1910</h3>
+    <div class="col" style="left:1415px;top:420px;width:390px" data-anim="stagger" data-gap="200" data-step="6" data-delay="250">
+      <div><i class="c-red"></i><span><span class="m">이후</span><span class="n">사법권·경찰권 장악</span></span></div>
+      <div class="treaty"><i class="c-red"></i><span><span class="m">1910. 8. 22.</span><span class="n">한·일 병합 조약</span></span></div>
+    </div>
+    <div class="final" style="left:1415px;top:626px;width:390px;height:230px" data-anim="pop" data-step="6" data-delay="900" data-emphasis="glow" data-emphasis-step="7"><span class="m">1910. 8. 29.</span><span class="n">국권 피탈</span></div>
+    <p class="verdict" style="left:1415px;top:884px;width:390px" data-anim="fade-up" data-step="6" data-delay="1500">나라를 빼앗기다</p>
+    <aside class="notes">교과서 134~135쪽 연표를 연도별 기둥 네 개로 정리했습니다. 위의 금색 선은 시간의 흐름입니다. ▶ 1902년부터 1904년까지. **중립을 선언했는데도** 러·일 전쟁이 일어나고 일본은 의정서와 협약을 강요합니다. 아래 붉은 글씨가 이 기간에 빼앗긴 것입니다. ▶ 1905년, 미국·영국·러시아가 차례로 일본의 한국 지배를 인정합니다. 세 나라 모두 대한제국과는 의논하지 않았습니다. ▶ 그리고 11월. 이 조약은 무엇일까? (예측 듣기) ▶ 을사늑약. 외교권을 빼앗깁니다. ▶ 1907년, 헤이그 특사 파견을 구실로 고종이 강제로 물러나고, 한·일 신협약과 군대 해산이 이어집니다. ▶ 1910년, 사법권과 경찰권까지 빼앗긴 뒤 8월 22일 병합 조약, 8월 29일 공포. ▶ 하루 만에 일어난 일이었을까? (붉은 판이 빛남)</aside>
   </section>
 
-  <!-- ===== 20~21 의견을 묻는 것과 중개를 거치는 것 (대표 장 2: 외교선) ===== -->
-  <section class="slide paper" data-id="s21-diplomacy" data-title="의견을 묻는 것과 중개를 거치는 것" data-transition="zoom">
-    <h2 class="q-title" style="left:80px;top:46px;width:1060px" data-anim="blur-in">의견을 묻는 것과<br>중개를 거치는 것</h2>
-    <div class="powers" style="left:1180px;top:40px;width:660px" data-anim="fade" data-delay="300">
-      <div class="pw-limit">군사</div><div>외교</div><div>재정</div><div>행정</div><div>사법·<br>경찰</div>
-    </div>
-    <div class="pw-layer" style="left:1180px;top:40px;width:660px" data-anim="pop" data-step="2" data-delay="400">
-      <div></div><div class="pw-limit" style="border-color:var(--ink)">외교</div><div class="pw-limit" style="border-color:var(--ink)">재정</div><div></div><div></div>
-    </div>
-    <div class="pw-layer" style="left:1180px;top:40px;width:660px" data-anim="pop" data-step="5" data-delay="350">
-      <div></div><div class="pw-taken">외교</div><div></div><div></div><div></div>
-    </div>
-    <div class="pw-legend" style="left:1180px;top:146px;width:660px" data-anim="fade" data-delay="500"><span><i class="pw-limit"></i>간섭·제한</span><span><i class="pw-taken"></i>장악·박탈</span></div>
+  <!-- ===== 20~21 사료 비교: 1904 대 1905 (대표 장 2) ===== -->
+  <section class="slide" data-id="s21-diplomacy" data-title="1년 사이, 외교권에 일어난 일" data-transition="zoom">
+    <p class="kicker" style="left:130px;top:84px;width:900px" data-anim="fade">탐구 · 두 사료 비교</p>
+    <h2 class="h-title" style="left:126px;top:126px;width:1660px" data-anim="blur-in">1년 사이, 외교권에 일어난 일</h2>
+    <div class="vline" style="left:959px;top:270px;width:2px;height:730px" data-anim="fade" data-delay="300"></div>
+    <div class="mid" style="left:915px;top:540px;width:90px;height:90px" data-anim="pop" data-delay="600">→</div>
 
-    <p class="scene-cap" style="left:84px;top:192px;width:900px" data-anim="fade" data-delay="200">외교권 변화를 나타낸 개념도 · 수업용 재구성</p>
-    <div class="scene-box" data-widget="scene" style="left:80px;top:236px;width:1760px;height:580px">
-      <script type="application/json">
-{"kind":"pass","icon":"doc",
- "nodes":[
-  {"id":"kr","name":"대한제국","x":6,"y":50,"color":"gold"},
-  {"id":"adv","name":"외교 고문","note":"일본 정부가 추천","x":42,"y":6,"color":"gray"},
-  {"id":"jp","name":"일본","x":42,"y":94,"color":"red"},
-  {"id":"us","name":"미국","x":96,"y":8,"color":"blue"},
-  {"id":"uk","name":"영국","x":96,"y":50,"color":"blue"},
-  {"id":"ru","name":"러시아","x":96,"y":92,"color":"blue"}],
- "steps":[
-  {"paths":[["kr","us"],["kr","uk"],["kr","ru"],["kr","jp"]]},
-  {"paths":[["kr","adv","us"],["kr","adv","uk"],["kr","adv","ru"],["kr","adv","jp"]]},
-  {"paths":[["kr","adv","us"],["kr","adv","uk"],["kr","adv","ru"],["kr","adv","jp"]]},
-  {"paths":[["kr","adv","us"],["kr","adv","uk"],["kr","adv","ru"],["kr","adv","jp"]]},
-  {"paths":[["kr","jp","us"],["kr","jp","uk"],["kr","jp","ru"]]},
-  {"paths":[["kr","jp","us"],["kr","jp","uk"],["kr","jp","ru"]]}]}
-      </script>
+    <!-- 1904 -->
+    <div style="left:140px;top:262px;width:760px;display:flex;align-items:flex-end;gap:30px" data-anim="fade-right" data-step="1">
+      <p class="side-year">1904</p><p class="side-name">제1차 한·일 협약<small>제2항 · 교과서 134쪽</small></p>
     </div>
+    <p class="quote" style="left:140px;top:430px;width:760px" data-anim="fade-up" data-step="1" data-delay="350">…… 외교에 관한 중요한 사무는 일체 그의 <mark data-emphasis="highlight" data-emphasis-step="2">의견을 물어서</mark> 시행해야 한다.</p>
+    <svg class="dia" viewBox="0 0 760 250" style="left:140px;top:640px;width:760px;height:250px" data-anim="draw" data-step="3" data-duration="900" aria-hidden="true">
+      <rect class="adv" x="275" y="0" width="210" height="76" rx="12"/><text x="380" y="38">외교 고문</text>
+      <path class="ln-red" d="M380 76 L380 168"/><path class="hd-red" d="M380 182 L368 160 L392 160 Z"/><text class="s" x="440" y="124">의견</text>
+      <rect x="0" y="150" width="210" height="84" rx="12"/><text x="105" y="192">대한제국</text>
+      <path class="ln" d="M210 192 L532 192"/><path class="hd" d="M550 192 L526 180 L526 204 Z"/>
+      <rect x="550" y="150" width="210" height="84" rx="12"/><text x="655" y="192">각 나라</text>
+    </svg>
+    <div class="chip chip-out" style="left:140px;top:912px;width:190px;height:100px" data-anim="pop" data-step="3" data-delay="900">간섭</div>
+    <p class="why" style="left:360px;top:914px;width:540px" data-anim="fade" data-step="3" data-delay="1200">외교는 하되, 일본이 추천한 고문의 의견을 물어야 했다.</p>
 
-    <article class="src" style="left:80px;top:846px;width:740px" data-anim="fade-right" data-step="1">
-      <header><b>1904. 8. 제1차 한·일 협약 제2항</b><span>134쪽</span></header>
-      <p>…… 외교에 관한 중요한 사무는 일체 그의 <mark data-emphasis="highlight" data-emphasis-step="2">의견을 물어서</mark> 시행해야 한다.</p>
-    </article>
-    <article class="src src-b" style="left:860px;top:846px;width:870px" data-anim="fade-left" data-step="3">
-      <header><b>1905. 11. 을사늑약 제2조</b><span>135쪽</span></header>
-      <p>…… 일본국 정부의 <mark data-emphasis="highlight" data-emphasis-step="4">중개를 거치지 않고서는</mark> 국제적 성질을 가진 어떤 조약이나 약속을 맺지 않을 것 ……</p>
-    </article>
-    <div class="tag tag-limit" style="left:560px;top:812px;width:150px;height:62px" data-anim="pop" data-step="5">간섭</div>
-    <div class="tag tag-taken" style="left:1420px;top:812px;width:150px;height:62px" data-anim="pop" data-step="5" data-delay="300">박탈</div>
-    <aside class="notes">(탐구 B · 3분) 지금 화면은 1904년 이전, 대한제국이 각 나라와 직접 외교 문서를 주고받던 모습입니다. ▶ 1904년 제1차 한·일 협약. 외교 문서가 일본 정부가 추천한 외교 고문을 거쳐 나갑니다(제2항 앞부분: “일본 정부가 추천한 외국인 1명을 외교 고문으로 삼아”). **개인 40초**: 대한제국의 행동에 조건을 붙인 구절을 찾아보자. ▶ ‘의견을 물어서’. 외교와 재정에 간섭이 시작되었습니다(사선). ▶ 1905년 을사늑약 제2조. **짝 60초**: 다른 나라와 새 조약을 맺으려 한다면 각각 어떤 제약을 받을까? ▶ ‘중개를 거치지 않고서는’. 직접 이어지던 선이 모두 끊기고, 일본을 거쳐서만 이어집니다. ▶ 간섭에서 박탈로. 외교 칸이 채워집니다. **기록 30초**: 1904년에는 외교 고문의 의견을 물어야 했고, 1905년에는 일본의 중개 없이 조약을 맺을 수 없었다. (오개념 확인: 1904년에 이미 외교권을 완전히 빼앗겼다고 답하면, ‘의견’과 ‘중개’를 바꾸어 읽어도 뜻이 같은지 묻는다.)</aside>
+    <!-- 1905 -->
+    <div style="left:1020px;top:262px;width:760px;display:flex;align-items:flex-end;gap:30px" data-anim="fade-left" data-step="4">
+      <p class="side-year red">1905</p><p class="side-name">을사늑약<small>제2조 · 교과서 135쪽</small></p>
+    </div>
+    <p class="quote" style="left:1020px;top:430px;width:760px;border-left-color:var(--red)" data-anim="fade-up" data-step="4" data-delay="350">…… 일본국 정부의 <mark data-emphasis="highlight" data-emphasis-step="5">중개를 거치지 않고서는</mark> 국제적 성질을 가진 어떤 조약이나 약속을 맺지 않을 것 ……</p>
+    <svg class="dia" viewBox="0 0 760 250" style="left:1020px;top:640px;width:760px;height:250px" data-anim="draw" data-step="6" data-duration="900" aria-hidden="true">
+      <rect x="0" y="80" width="210" height="84" rx="12"/><text x="105" y="122">대한제국</text>
+      <rect class="jp" x="275" y="80" width="210" height="84" rx="12"/><text class="w" x="380" y="122">일본</text>
+      <rect x="550" y="80" width="210" height="84" rx="12"/><text x="655" y="122">각 나라</text>
+      <path class="ln-red" d="M210 122 L258 122"/><path class="hd-red" d="M275 122 L253 111 L253 133 Z"/>
+      <path class="ln-red" d="M485 122 L533 122"/><path class="hd-red" d="M550 122 L528 111 L528 133 Z"/>
+      <path class="ln-ghost" d="M105 164 C 105 236, 655 236, 655 164"/>
+      <path class="x" d="M362 200 L398 236 M398 200 L362 236"/>
+    </svg>
+    <div class="chip chip-in" style="left:1020px;top:912px;width:190px;height:100px" data-anim="pop" data-step="6" data-delay="900">박탈</div>
+    <p class="why" style="left:1240px;top:914px;width:540px" data-anim="fade" data-step="6" data-delay="1200">일본을 거치지 않으면 어떤 조약도 맺을 수 없게 되었다.</p>
+    <aside class="notes">(탐구 B · 3분) 왼쪽은 1904년, 오른쪽은 1905년 사료입니다. ▶ 1904년 제1차 한·일 협약 제2항. **개인 40초**: 대한제국의 행동에 조건을 붙인 구절을 찾아보자. ▶ ‘의견을 물어서’. ▶ 외교 문서는 여전히 대한제국이 직접 보내지만, 일본이 추천한 외교 고문의 의견을 물어야 했습니다. 이것이 간섭입니다. ▶ 1905년 을사늑약 제2조. **짝 60초**: 다른 나라와 새 조약을 맺으려 한다면 각각 어떤 제약을 받을까? ▶ ‘중개를 거치지 않고서는’. ▶ 직접 이어지던 길이 끊기고 일본을 거쳐서만 이어집니다. 간섭에서 박탈로. **기록 30초**: 1904년에는 외교 고문의 의견을 물어야 했고, 1905년에는 일본의 중개 없이 조약을 맺을 수 없었다. (오개념 확인: 1904년에 이미 외교권을 완전히 빼앗겼다고 답하면, ‘의견’과 ‘중개’를 바꾸어 읽어도 뜻이 같은지 묻는다.)</aside>
   </section>
 
 </main>
