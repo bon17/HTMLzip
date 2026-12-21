@@ -476,6 +476,7 @@
 | `chat` | AI 채팅 화면 모형. 말풍선이 단계마다 하나씩 나오고, AI 답은 ‘입력 중’ 점이 잠깐 보인 뒤 나타난다. 파일·사진을 보낸 말풍선도 쓸 수 있다. 상자에 `width`·`height`를 주고, 말풍선이 모두 보였을 때 상자 안에 들어가게 쓴다. | `<div data-widget="chat" data-title="AI 채팅"><p data-from="me" data-step="1">써줘</p><p data-from="ai" data-step="2">물론이죠!</p></div>` · 파일·사진 말풍선은 `data-kind="doc"`(앞에 문서 아이콘) | 권장 |
 | `autocomplete` | 휴대폰 키보드 추천 단어 모형. 가운데 추천 단어가 차례로 눌리며 문장이 만들어진다. `data-step`이 있으면 처음부터 빈 입력창과 키보드가 보이다가 그 단계에 문장을 만든다. | `<div data-widget="autocomplete" data-step="1" data-words="오늘 학교에서 친구랑" data-pool="그리고 나는 근데"></div>` | 선택 |
 | `unlock` | 잠금 카드 묶음. 잠긴 카드가 단계마다 열리며 빛과 조각이 터진다. 이미 얻은 카드는 열린 채로 보인다. 미션을 깰 때마다 보상을 모으는 흐름에 쓴다. 단계가 없는 카드는 잠긴 채로 있다. | `<div data-widget="unlock"><div data-card data-open>안전장치</div><div data-card data-step="1">디테일</div></div>` | 선택 |
+| `scene` | 모션 장면. 수업 내용 한 덩어리를 캔버스 모션그래픽 한 장면으로 그린다(38종, §4.7). | `<div data-widget="scene" style="…"><script type="application/json">{"kind":"map", …}</script></div>` | 권장 |
 
 - **모양**: 위젯의 기본 모양은 덱 변수(`--bg`, `--fg`, `--accent`, `--accent-2`, 있으면 `--surface`)를 따르고 CSS만으로 그린다. 그래서 저장 파일·썸네일·인쇄에도 그대로 보이고, 엔진은 움직임만 더한다. 엔진의 위젯 스타일은 특이도가 0(`:where`)이라 덱 디자인에서 `.slide [data-widget="chat"]`처럼 덮어써 다듬는다. 위젯이 잠깐 만드는 런타임 요소(`hz-dots`, `hz-ch-`, `hz-ul-` 접두사)와 잠긴 카드의 `hz-locked`도 덮어쓸 수 있다. 같은 까닭으로 고른 요소의 `hz-picked`(기본: 강조색 글자), 굴러가는 낱말의 `hz-roll-box`·`hz-rw`, 사진 카드 꼬리표 `hz-gal-label`도 덱 디자인에서 덮어써도 된다. 엔진 스타일 중 이것만 예외로 허용한다.
 - **자동완성만 예외**: 입력창·추천 단어·키보드(`hz-ac-` 접두사)는 CSS로 그릴 수 없어 엔진이 붙인다. 저장할 때는 빠지고, 썸네일·인쇄·발표자 창에서는 다시 붙여 보여 준다.
@@ -484,6 +485,27 @@
 - **새 위젯**: 한 강의에서만 쓰는 화면은 그 덱의 디자인과 내용으로 만든다. 두 번째 강의에서도 필요해지면 이 표에 올리고 엔진에 넣는다.
 
 ---
+
+
+### 4.7 모션 장면 (`data-widget="scene"`) [권장]
+
+수업 내용 한 덩어리를 **캔버스 모션그래픽 한 장면**으로 보여 준다. 상자 하나에 장면 자료(JSON) 하나를 넣으면 엔진이 그린다. 단계가 바뀌어도 같은 객체가 사라지지 않고 다음 모양으로 옮겨 가며, 강조할 때는 대상만 밝히고 나머지는 어둡게 한다.
+
+```html
+<div data-widget="scene" style="left:120px; top:140px; width:1680px; height:630px">
+  <script type="application/json">{"kind":"timeline", … ,"steps":[{…},{…}]}</script>
+</div>
+```
+
+- **단계**: `steps`의 첫 칸은 슬라이드에 들어올 때 나오고, 둘째 칸부터 ‘다음’마다 한 칸씩 나온다(‘이전’은 되돌림). 둘째 칸이 슬라이드의 1단계이고, 다른 번호에서 시작하려면 상자에 `data-scene-step="3"`을 붙인다. 리모컨 기본(§4.4)을 그대로 따른다.
+- **장면은 그림만**: 제목·설명·출처는 장면 밖 보통 상자에 쓴다. 단계마다 문장을 바꾸려면 같은 자리에 문장 상자를 겹쳐 두고 `data-step`과 `data-exit="fade-out"`·`data-exit-step`을 붙인다.
+- **상자**: 가로로 넓게(2.7:1쯤, 예: 1680×630). `map`만은 상자를 꽉 채우므로 비율이 자유롭다. 한 슬라이드에 장면은 하나이고, 장면이 그 장의 주인공이다.
+- **색**: `blue gold teal purple green red gray ink accent`. 밝은 덱·어두운 덱에 맞춰 엔진이 농도를 고른다. 강조는 덱의 `--accent`, 장면만 다르게 하려면 자료에 `"accent":"gold"`.
+- **자료는 받은 것만**: 수치·문구·좌표는 교과서와 선생님 자료에 있는 것만 쓴다. 추정으로 채우지 않고, 출처는 장면 밖에 적는다.
+- **쉬는 상태**: 썸네일·인쇄·편집·뒤로 돌아온 장은 마지막 칸 모습을 그린다. 편집 모드의 속성 패널 ‘모션’ 탭에서 장면 자료를 고칠 수 있다.
+- **종류(kind) 38가지**: 내용의 꼴에 맞춘 장면 8가지(`dots` 점 입자, `timeline` 연표 이동, `map` 지도 변화, `network` 관계망, `morph` 전후 변형, `source` 사료 클로즈업, `flow` 흐름 입자, `fork` 갈림길)와 주제의 주인공 사물이 움직이는 장면 30가지(`pass seats shift patch cycle strata ladder throne grow streams stack scale tug tree pyramid counter curve race funnel trade spans venn domino orbit slice spread dig versus matrix journey`). 종류마다 자료 틀과 고르는 법은 기능 파일(`kits/slide-engine.html`) 맨 위 작성 안내의 [모션 장면]과 [장면 고르기]에 있다.
+- **고르는 법**: 주제마다 ‘화면의 주인공’(그 주제를 대표하는 사물 하나)과 ‘그 주제만의 움직임’을 먼저 한 줄씩 적고, 움직임이 닮은 kind를 고른다. 맞는 kind가 없으면 보통 슬라이드로 만든다. 같은 kind를 연달아 쓰지 않는다.
+- **지도 창고**: `map`은 실제 위성 지도(NASA Blue Marble) 위에 실제 위경도로 지점·경로·영역을 그린다. 지도 그림은 엔진이 아니라 덱 파일의 지도 창고(`<script type="application/json" id="hz-maps">`, 엔진 스크립트 바로 앞)에 든다. 지역은 `kr` 한반도, `kj` 한반도·일본, `ea` 동아시아, `eu` 유럽·지중해, `ua` 유라시아, `wd` 세계이고, 원본은 기능 파일에 있다. 덱에는 쓰는 지역 줄만 코드로 복사해 넣는다(그림이 커서 파일 크기의 대부분이다). 창고에 없는 범위는 `"bounds"`와 그림 자리(§6.3)로 대신한다. 지도 구석에 ‘위성 영상: NASA Blue Marble · 영역과 경로는 개략’이 저절로 붙는다.
 
 ## 5. 디자인: 덱마다 자유
 
@@ -604,6 +626,7 @@ decks/
   - 슬라이드 안의 글자 크기, 색, 배경 같은 외형은 넣지 않는다.
   - 모션과 상호작용(뒤집기 카드의 회전 등)이 동작하는 데 필요한 최소 스타일만 넣는다.
 - **외부 라이브러리 없이** 바닐라 HTML/CSS/JS로 만든다. 폰트 CDN(한글 OFL 폰트 창고의 웹폰트 주소 포함, §5.3)만 예외로 허용한다.
+- **지도 창고**: `map` 장면(§4.7)을 쓰는 덱은 엔진 스크립트 바로 앞에 지도 창고(`<script type="application/json" id="hz-maps">`)를 두고, 쓰는 지역 줄만 기능 파일에서 복사해 넣는다. `sync-engine`은 지도 창고를 건드리지 않는다.
 - **이미지는 파일 안에 내장**한다(SVG 인라인 또는 data URI). 파일이 대략 5MB를 넘을 때만 폴더와 `assets/`로 나누고, 폴더째 zip으로 배포한다.
 - **브라우저 저장소 키**는 `htmlzip:<data-deck-id>:<항목>` 형식으로 쓴다. 저장소 접근은 항상 `try/catch`로 감싼다. 사파리 개인정보 보호 모드처럼 저장이 막힌 환경에서도 덱은 정상 동작해야 한다.
 
