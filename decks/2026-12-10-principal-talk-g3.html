@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2026학년도 2학기 학교장 특강 (3학년)</title>
 <style id="hz-engine-style">
-/* ===== ENGINE v3.7 ===== */
+/* ===== ENGINE v3.8 ===== */
 /* HTMLzip 슬라이드 엔진 스타일
    - 필통·메뉴·필기·편집 UI와 모션 동작에 필요한 최소 스타일만 담는다.
    - 슬라이드의 외형(글자·색·배경)은 덱 디자인이 정한다.
@@ -254,6 +254,12 @@ html.hz-m-off .hz-hint, html.hz-m-calm .hz-hint, html.hz-m-off .hz-caret { anima
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fg, #111) 10%, transparent);
 }
 html.hz-m-off .hz-ac-caret { animation: none; }
+
+/* scene: 모션 장면 (§4.7). 상자 안 장면 자료(JSON)를 캔버스에 그린다. 캔버스는 상자를 꽉 채우고, 누르기는 상자가 받는다 */
+[data-widget="scene"] > script { display: none; }
+[data-widget="scene"] > .hz-sc-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; transition: opacity .5s; }
+[data-widget="scene"] > .hz-sc-cv.hz-sc-wait { opacity: 0; transition: none; }
+[data-widget="scene"] > img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; visibility: hidden; }
 
 /* unlock: 잠금 카드 묶음. 단계 없는 카드는 늘 잠겨 있고(data-open이면 열림), 단계 카드는 그 단계 전까지 hz-locked */
 :where([data-widget="unlock"]) { display: flex; gap: 22px; }
@@ -1320,12 +1326,12 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 
 </main>
 <script id="hz-engine-script">
-// ===== ENGINE v3.7 =====
-// HTMLzip 슬라이드 엔진: 이동·필기·칠판·타이머·뽑기·화면 가리기·발표자 창·전체 화면·모션·수업 위젯·상호작용·편집·그림 넣기·저장·점검
+// ===== ENGINE v3.8 =====
+// HTMLzip 슬라이드 엔진: 이동·필기·칠판·타이머·뽑기·화면 가리기·발표자 창·전체 화면·모션·수업 위젯·모션 장면·상호작용·편집·그림 넣기·저장·점검
 // 디자인은 정하지 않는다. 덱 디자인의 CSS 변수(--bg, --fg, --muted, --accent, --accent-2)를 읽어 쓴다.
 (() => {
 'use strict';
-const VERSION = '3.7';
+const VERSION = '3.8';
 if (window.__hzEngine) return;
 window.__hzEngine = VERSION;
 
@@ -1820,7 +1826,7 @@ const LIB = {
   ambient: ['float', 'drift', 'gradient', 'particles', 'sparkle'],
   interact: ['flip', 'reveal', 'quiz', 'zoom', 'hotspot', 'gallery'],
   celebrate: ['confetti', 'stars'],
-  widget: ['chapter', 'chat', 'autocomplete', 'unlock']
+  widget: ['chapter', 'chat', 'autocomplete', 'unlock', 'scene']
 };
 const LABEL = {
   fade: '서서히', slide: '옆으로', push: '밀어내기', cover: '덮기', zoom: '확대', flip: '뒤집기', wipe: '쓸어내기', circle: '원형', morph: '모프', none: '없음',
@@ -2436,6 +2442,7 @@ const dropHint = el => $$(':scope > .hz-hint', el).forEach(n => n.remove());
 let zoomed = null;
 function handleInteract(target) {
   if (!(target instanceof Element)) return false;
+  if (sceneTap(target)) return true;
   const sp = target.closest('[data-spot]');
   if (sp) { toggleTip(sp); return true; }
   if (gal) { next(); return true; }
@@ -2938,6 +2945,1738 @@ function acSet(el, n, pick) {
 }
 const KB_ROWS = ['ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ', 'ㅁㄴㅇㄹㅎㅗㅓㅏㅣ', 'ㅋㅌㅊㅍㅠㅜㅡ'];
 
+/* ------------------------------------------------------------------ */
+/* 모션 장면 (§4.7): data-widget="scene"                               */
+/* 상자 안의 장면 자료(JSON) 하나로 캔버스 모션그래픽을 그린다.         */
+/* 종류(kind): dots timeline map network morph source flow fork        */
+/* (9번부터는 아래 '모션 장면 2'에 이어진다)                            */
+/* steps의 첫 칸은 슬라이드에 들어올 때, 다음 칸부터는 '다음'마다 나온다. */
+/* 같은 객체가 사라지지 않고 다음 모양으로 옮겨 간다.                    */
+/* 색·글꼴은 덱 변수(--bg --fg --muted --accent --surface)를 따른다.     */
+/* ------------------------------------------------------------------ */
+const SCENES = new WeakMap();
+const SC_SEL = '[data-widget="scene"]';
+const sceneEls = r => { const l = $$(SC_SEL, r).filter(el => !el.closest('template,.notes')); if (r.matches && r.matches(SC_SEL)) l.unshift(r); return l; };
+function sceneSpec(el) {
+  const s = $(':scope > script[type="application/json"]', el);
+  if (!s) return null;
+  try { const o = JSON.parse(s.textContent); return o && typeof o === 'object' && Array.isArray(o.steps) && o.steps.length ? o : null; } catch (e) { return null; }
+}
+// 장면의 둘째 칸부터가 슬라이드의 몇 번째 단계인지 (data-scene-step, 기본 1)
+function sceneSteps(el) {
+  const sp = sceneSpec(el), b = num(el.dataset.sceneStep, 1);
+  return sp ? sp.steps.slice(1).map((_, i) => b + i) : [];
+}
+function scRand(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let scPx = null;
+function scRgb(c, d) {
+  try {
+    if (!scPx) { const x = doc.createElement('canvas'); x.width = x.height = 1; scPx = x.getContext('2d', { willReadFrequently: true }); }
+    scPx.clearRect(0, 0, 1, 1); scPx.fillStyle = '#000'; scPx.fillStyle = c; scPx.fillRect(0, 0, 1, 1);
+    const p = scPx.getImageData(0, 0, 1, 1).data;
+    return [p[0], p[1], p[2]];
+  } catch (e) { return d; }
+}
+// 어두운 바탕(어두운 덱, 위성 지도 위)에서 쓰는 밝은 색
+const SC_BRIGHT = { blue: [74, 168, 255], gold: [255, 184, 76], teal: [67, 201, 180], purple: [197, 139, 242], green: [166, 204, 85], red: [255, 99, 82], gray: [190, 196, 210] };
+// 지도 창고 (§4.7): <script type="application/json" id="hz-maps">에 든 지역별 위성 지도.
+// 지역마다 범위(w e s n)와 그림(src)이 있고, 그림은 경도·위도가 가로·세로에 고르게 비례한다
+let scMapLib = null;
+const scMapImgs = new Map();
+function scMaps() {
+  if (scMapLib) return scMapLib;
+  scMapLib = {};
+  const s = doc.getElementById('hz-maps');
+  if (s) { try { const o = JSON.parse(s.textContent); if (o && typeof o === 'object') scMapLib = o; } catch (e) { /* 무시 */ } }
+  return scMapLib;
+}
+function scMapImg(key) {
+  const r = scMaps()[key];
+  if (!r || !r.src) return null;
+  let im = scMapImgs.get(key);
+  if (!im) {
+    im = new Image(); scMapImgs.set(key, im);
+    // 그림이 다 읽히면 쉬고 있는 장면과 썸네일을 다시 그린다 (움직이는 장면은 다음 프레임에 저절로 쓴다)
+    im.addEventListener('load', () => {
+      $$('#deck ' + SC_SEL).forEach(el => { const sp = sceneSpec(el), p = SCENES.get(el); if (sp && sp.region === key && !(p && p.live && !p.dead)) decorate(el); });
+      refreshThumbs();
+    });
+    im.src = r.src;
+  }
+  return im;
+}
+function sceneTheme(el) {
+  const cs = getComputedStyle(el.isConnected ? el : deck);
+  const v = (n, d) => { const s = (cs.getPropertyValue(n) || '').trim(); return s ? scRgb(s, d) : d; };
+  const mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
+  const bg = v('--bg', [255, 255, 255]), ink = v('--fg', [24, 26, 32]);
+  const dark = bg[0] * .299 + bg[1] * .587 + bg[2] * .114 < 128;
+  const N = dark
+    ? Object.assign({}, SC_BRIGHT)
+    : { blue: [29, 111, 214], gold: [201, 122, 0], teal: [14, 140, 125], purple: [132, 72, 200], green: [86, 138, 20], red: [214, 58, 46], gray: [110, 117, 133] };
+  N.bg = bg; N.ink = N.white = ink;
+  N.mute = v('--muted', mix(ink, bg, .4)); N.panel = v('--surface', mix(bg, ink, .06));
+  N.accent = v('--accent', N.gold); N.accent2 = v('--accent-2', N.blue);
+  return { dark, N, font: cs.fontFamily || 'sans-serif' };
+}
+
+const SC_PAL = ['blue', 'gold', 'teal', 'purple', 'green', 'red', 'gray'];
+const scArr = v => Array.isArray(v) ? v : [];
+const scNum = v => v !== null && v !== '' && isFinite(+v);
+const scFocus = s => Array.isArray(s.focus) && s.focus.length ? s.focus.map(String) : null;
+
+const SCENE_KIND = {
+  /* 1 점 입자: 같은 점이 구름 → 막대 → 격자로 */
+  dots(E) {
+    const { g, spec, N, col, text, disc, ease, INK, MUTE } = E;
+    const G = scArr(spec.groups).filter(q => q && +q.n >= 1).slice(0, 8).map(q => Object.assign({}, q, { n: Math.round(+q.n), name: String(q.name == null ? '' : q.name) }));
+    const total = G.reduce((a, q) => a + q.n, 0);
+    if (!G.length || total > 4000) throw new Error('groups');
+    const grp = []; G.forEach((q, i) => { for (let j = 0; j < q.n; j++) grp.push(i); });
+    const n = grp.length, kk = G.length, cOf = i => N[G[i].color] ? G[i].color : SC_PAL[i % SC_PAL.length];
+    const shown = q => q.value || q.n.toLocaleString('en-US') + (spec.suffix || '');
+    const rnd = scRand(7);
+    const cnt = G.map(() => 0), within = grp.map(gi => cnt[gi]++);
+    const D = grp.map(gi => {
+      const an = rnd() * 6.2832, rr = Math.sqrt(rnd()), cx = 960 + Math.cos(an) * rr * 800, cy = 425 + Math.sin(an) * rr * 250;
+      return { gi, cx, cy, x: cx, y: cy, vx: 0, vy: 0, r: 0, a: 0, tx: cx, ty: cy, tr: 3, nx: 0, ny: 0, nr: 3, at: 0, j: rnd() };
+    });
+    const gap = kk <= 3 ? 90 : kk <= 5 ? 50 : 26, bw = Math.min(300, (1700 - gap * (kk - 1)) / kk), maxN = Math.max(...G.map(q => q.n));
+    let bp = 3; for (let p = 40; p >= 3; p--) if (Math.ceil(maxN / Math.max(1, Math.floor(bw / p))) * p <= 440) { bp = p; break; }
+    const per = Math.max(1, Math.floor(bw / bp)), bx0 = 960 - (kk * bw + (kk - 1) * gap) / 2, base = 690;
+    let gc = 10, gp = 0; for (let c = 4; c <= 160; c++) { const p = Math.min(1000 / c, 520 / Math.ceil(n / c)); if (p > gp) { gp = p; gc = c; } } gp = Math.min(gp, 36);
+    const pos = {
+      cloud: i => [D[i].cx, D[i].cy, Math.min(6, Math.max(2.2, 90 / Math.sqrt(n)))],
+      bars: i => { const gi = grp[i], w = within[i]; return [bx0 + gi * (bw + gap) + (bw - per * bp) / 2 + (w % per) * bp + bp / 2, base - Math.floor(w / per) * bp - bp / 2, bp * .4]; },
+      grid: i => [110 + (i % gc) * gp + gp / 2, 170 + Math.floor(i / gc) * gp + gp / 2, gp * .37]
+    };
+    let shape = '', focus = null, ts = 0;
+    const aOf = d => (focus === null || focus === d.gi ? 1 : .13);
+    return {
+      go(s, i, prev, now) {
+        const sh = pos[s.shape] ? s.shape : 'cloud';
+        focus = Number.isInteger(s.focus) && G[s.focus] ? s.focus : null;
+        if (sh !== shape) {
+          D.forEach((d, j) => { const q = pos[sh](j); d.nx = q[0]; d.ny = q[1]; d.nr = q[2]; d.at = now + (sh === 'cloud' ? d.j * 500 : j * (1500 / n) + d.j * 120); });
+          shape = sh; ts = now;
+        }
+      },
+      settle() { D.forEach(d => { if (d.at) { d.tx = d.nx; d.ty = d.ny; d.tr = d.nr; d.at = 0; } d.x = d.tx; d.y = d.ty; d.r = d.tr; d.vx = d.vy = 0; d.a = aOf(d); }); },
+      draw(t) {
+        for (const d of D) {
+          if (d.at && t >= d.at) { d.tx = d.nx; d.ty = d.ny; d.tr = d.nr; d.at = 0; }
+          d.vx = (d.vx + (d.tx - d.x) * .035) * .84; d.vy = (d.vy + (d.ty - d.y) * .035) * .84; d.x += d.vx; d.y += d.vy; d.r += (d.tr - d.r) * .1;
+          d.a += (aOf(d) - d.a) * .08;
+          g.fillStyle = col(cOf(d.gi), d.a); disc(d.x, d.y, d.r); g.fill();
+        }
+        const a = ease((t - ts - 1500) / 700);
+        if (shape === 'bars') G.forEach((q, i) => {
+          const x = bx0 + i * (bw + gap) + bw / 2, top = base - Math.ceil(q.n / per) * bp;
+          g.globalAlpha = a * (focus !== null && focus !== i ? .3 : 1);
+          text(shown(q), x, top - 18, kk <= 4 ? 54 : 40, 800, col(cOf(i), 1), 'center', bw + gap - 8);
+          text(q.name, x, base + 44, kk <= 4 ? 32 : 26, 600, INK, 'center', bw + gap - 8);
+        });
+        if (shape === 'grid') {
+          const lh = Math.min(92, 520 / kk), fs = kk <= 5 ? 38 : 30;
+          G.forEach((q, i) => {
+            const y = 215 + i * lh; g.globalAlpha = a * (focus !== null && focus !== i ? .3 : 1);
+            g.fillStyle = col(cOf(i), 1); disc(1236, y - fs * .32, 11); g.fill();
+            text(q.name, 1264, y, fs, 700, INK, 'left', 380); text(shown(q), 1810, y, fs, 700, col(cOf(i), 1), 'right');
+          });
+        }
+        g.globalAlpha = 1; if (spec.unit) text(String(spec.unit), 110, 136, 28, 500, MUTE);
+      }
+    };
+  },
+
+  /* 2 연표 이동: 시간축을 따라 화면이 움직인다 */
+  timeline(E) {
+    const { g, spec, col, text, label, box, disc, INK, MUTE, PANEL, vx0, vx1 } = E;
+    const EV = scArr(spec.events).filter(e => e && scNum(e.year)).slice(0, 40).map(e => Object.assign({}, e, { year: +e.year, name: String(e.name == null ? '' : e.name) })).sort((a, b) => a.year - b.year);
+    if (EV.length < 2) throw new Error('events');
+    const lanes = scArr(spec.lanes).length ? spec.lanes.slice(0, 2).map(String) : [''];
+    const L = lanes.length, lo = EV[0].year, hi = EV[EV.length - 1].year, ay = L > 1 ? 440 : 540, full = (hi - lo) * 1.3 || 10, idx = [0, 0];
+    EV.forEach(e => { e.ln = L > 1 && +e.lane === 1 ? 1 : 0; e.lv = idx[e.ln]++ % 3; });
+    const LC = ['hi', E.N.hi === E.N.blue ? 'gold' : 'blue'];
+    const cam = { c: (lo + hi) / 2, s: full }; let tg = { c: cam.c, s: cam.s }, foc = null;
+    const X = y => 960 + (y - cam.c) / cam.s * 1700;
+    return {
+      go(s) { tg = { c: scNum(s.year) ? +s.year : (lo + hi) / 2, s: +s.span > 0 ? +s.span : full }; foc = scFocus(s); },
+      settle() { cam.c = tg.c; cam.s = tg.s; },
+      draw() {
+        cam.c += (tg.c - cam.c) * .05; cam.s += (tg.s - cam.s) * .05;
+        g.strokeStyle = col('ink', .35); g.lineWidth = 2; g.beginPath(); g.moveTo(vx0, ay); g.lineTo(vx1, ay); g.stroke();
+        const iv = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(v => v >= cam.s / 14) || 2000;
+        for (let y = Math.ceil((cam.c - cam.s * .7) / iv) * iv; y <= cam.c + cam.s * .7; y += iv) {
+          const x = X(y);
+          g.fillStyle = col('bg', .92); g.fillRect(x - 36, ay - 15, 72, 30); text(String(y), x, ay + 9, 24, 500, MUTE, 'center');
+        }
+        const vis = [];
+        for (const e of EV) {
+          const x = X(e.year); if (x < vx0 - 220 || x > vx1 + 220) continue;
+          const up = e.ln === 0, top = L > 1 ? (up ? 322 - e.lv * 100 : 466 + e.lv * 100) : 408 - e.lv * 114, on = !foc || foc.includes(e.name), c = LC[e.ln];
+          vis.push([e, x, up, top, on, c]);
+          g.globalAlpha = on ? 1 : .26;
+          g.strokeStyle = on && foc ? col(c, .9) : col('ink', .3); g.lineWidth = 2; g.beginPath(); g.moveTo(x, ay + (up ? -15 : 15)); g.lineTo(x, up ? top + 94 : top); g.stroke();
+          g.fillStyle = col(c, 1); disc(x, ay + (up ? -15 : 15), 6); g.fill();
+        }
+        for (const [e, x, up, top, on, c] of vis) {
+          g.globalAlpha = 1; box(x - 152, top, 304, 94, 12); g.fillStyle = col('bg', 1); g.fill();
+          g.globalAlpha = on ? 1 : .26;
+          box(x - 152, top, 304, 94, 12); g.fillStyle = PANEL; g.fill();
+          g.strokeStyle = on && foc ? col(c, 1) : col('ink', .22); g.lineWidth = on && foc ? 3.5 : 1.5; g.stroke();
+          text(e.when ? String(e.when) : String(Math.trunc(e.year)), x - 132, top + 31, 23, 700, col(c, 1));
+          text(e.name, x - 132, top + (e.note ? 59 : 67), 29, 700, INK, 'left', 266);
+          if (e.note) text(String(e.note), x - 132, top + 84, 21, 400, MUTE, 'left', 266);
+        }
+        g.globalAlpha = 1;
+        if (L > 1) { g.fillStyle = col(LC[0], 1); label(lanes[0], vx0 + 40, ay - 28, 26); g.fillStyle = col(LC[1], 1); label(lanes[1], vx0 + 40, ay + 48, 26); }
+      }
+    };
+  },
+
+  /* 3 지도 변화: 지점·경로·영역이 위경도 좌표 위에 그려지고, 단계마다 지도가 확대·이동한다.
+     바탕은 지도 창고의 위성 지도("region")다. 창고에 없는 범위는 상자 안의 <img>(bounds 범위를 꽉 채운 지도 그림)를 쓰고,
+     그림이 없으면 land 윤곽과 경위선을 그린다 */
+  map(E) {
+    const { g, spec, items, el, col, label, disc, ease, lerp, cl, INK, bw: W_, bh: H_ } = E;
+    const u = clamp(Math.min(W_ / 1700, H_ / 760), .55, 1.25);
+    const pt = q => Array.isArray(q) && scNum(q[0]) && scNum(q[1]) ? [+q[0], +q[1]] : null;
+    const all = [];
+    items.forEach(it => {
+      it.color = it.color || 'hi';
+      if (it.points) it.points = scArr(it.points).map(pt).filter(Boolean);
+      if (scNum(it.lon) && scNum(it.lat)) all.push([+it.lon, +it.lat]);
+      scArr(it.points).forEach(q => all.push(q));
+    });
+    const land = scArr(spec.land).map(poly => scArr(poly).map(pt).filter(Boolean)).filter(p => p.length > 2);
+    const okB = b => !!b && [b.w, b.e, b.s, b.n].every(scNum) && +b.e > +b.w && +b.n > +b.s;
+    const reg = spec.region != null && okB(scMaps()[spec.region]) ? scMaps()[spec.region] : null;
+    let B = reg || spec.bounds;
+    if (!okB(B)) {
+      if (!all.length) throw new Error('bounds');
+      const xs = all.map(q => q[0]), ys = all.map(q => q[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = Math.max(1.5, (x1 - x0) * .3), py = Math.max(1.5, (y1 - y0) * .3);
+      B = { w: x0 - px, e: x1 + px, s: Math.max(-85, y0 - py), n: Math.min(85, y1 + py) };
+    }
+    B = { w: +B.w, e: +B.e, s: +B.s, n: +B.n };
+    const cosv = Math.max(.2, Math.cos((B.s + B.n) / 2 * Math.PI / 180)), asp = W_ / H_;
+    const maxSpan = Math.min(B.e - B.w, (B.n - B.s) * asp / cosv), minSpan = maxSpan / 14;
+    const target = v => {
+      v = v || {};
+      const span = clamp(+v.span > 0 ? +v.span : maxSpan, minSpan, maxSpan), hl = span / 2, hv = span * cosv / asp / 2;
+      const lon = scNum(v.lon) ? +v.lon : (B.w + B.e) / 2, lat = scNum(v.lat) ? +v.lat : (B.s + B.n) / 2;
+      return { lon: Math.min(B.e - hl, Math.max(B.w + hl, lon)), lat: Math.min(B.n - hv, Math.max(B.s + hv, lat)), span };
+    };
+    function smooth(p) {
+      if (p.length < 3) return p.slice();
+      const o = [];
+      for (let i = 0; i < p.length - 1; i++) {
+        const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];
+        for (let j = 0; j < 16; j++) { const w = j / 16, w2 = w * w, w3 = w2 * w; o.push([0, 1].map(m => .5 * (2 * b[m] + (c[m] - a[m]) * w + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * w2 + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * w3))); }
+      }
+      o.push(p[p.length - 1]); return o;
+    }
+    items.forEach(it => { if (it.type === 'route') it.path = it.points && it.points.length > 1 ? smooth(it.points) : null; });
+    const img = $(':scope > img', el), rimg = reg ? scMapImg(spec.region) : null;
+    const okI = m => !!m && m.complete && m.naturalWidth > 0;
+    const pic = () => (reg ? (okI(rimg) ? rimg : null) : okI(img) && !isPhSrc(img.getAttribute('src')) ? img : null);
+    const credit = spec.credit != null ? String(spec.credit) : reg ? '위성 영상: NASA Blue Marble · 영역과 경로는 개략' : '';
+    const bright = c => SC_BRIGHT[c === 'hi' && spec.accent ? spec.accent : c];
+    let cam = null, tgt = null;
+    const XY = (lon, lat) => { const pp = W_ / cam.span; return [W_ / 2 + (lon - cam.lon) * pp, H_ / 2 - (lat - cam.lat) * pp / cosv]; };
+    return {
+      full: true,
+      go(s) { tgt = target(s.view); if (!cam) cam = Object.assign({}, tgt); },
+      settle() { cam = Object.assign({}, tgt); },
+      draw(t) {
+        for (const kx of ['lon', 'lat', 'span']) cam[kx] += (tgt[kx] - cam[kx]) * .045;
+        const im = pic(), step = E.step();
+        const halo = im ? 'rgba(3,6,12,.85)' : col('bg', .88), ink = im ? '#fff' : INK, dot = im ? '255,255,255' : E.N.ink.join(',');
+        const tint = (c, a) => { if (!im) return col(c, a); const q = c === 'ink' || c === 'white' ? [255, 255, 255] : bright(c); return q ? `rgba(${q[0]},${q[1]},${q[2]},${a})` : col(c, a); };
+        if (im) {
+          const a = XY(B.w, B.n), b = XY(B.e, B.s);
+          g.drawImage(im, a[0], a[1], b[0] - a[0], b[1] - a[1]);
+          g.fillStyle = 'rgba(4,8,16,.3)'; g.fillRect(0, 0, W_, H_);
+        } else {
+          g.fillStyle = col('bg', 1); g.fillRect(0, 0, W_, H_); g.fillStyle = col('blue', .16); g.fillRect(0, 0, W_, H_);
+          g.lineJoin = 'round'; g.lineWidth = 2 * u;
+          for (const poly of land) {
+            g.beginPath(); poly.forEach((q, i) => { const p = XY(q[0], q[1]); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath();
+            g.fillStyle = col('bg', .94); g.fill(); g.strokeStyle = col('ink', .42); g.stroke();
+          }
+          const iv = [1, 2, 5, 10, 15, 30].find(v => v >= cam.span / 7) || 45, hv = cam.span * cosv / asp / 2;
+          g.strokeStyle = col('ink', .12); g.lineWidth = 1.5; g.font = `500 ${Math.round(20 * u)}px ${E.FONT}`; g.fillStyle = col('ink', .45);
+          for (let x = Math.ceil((cam.lon - cam.span / 2) / iv) * iv; x <= cam.lon + cam.span / 2; x += iv) {
+            const p = XY(x, cam.lat); g.beginPath(); g.moveTo(p[0], 0); g.lineTo(p[0], H_); g.stroke();
+            g.textAlign = 'left'; g.fillText(Math.abs(x) + '°' + (x < 0 ? 'W' : 'E'), p[0] + 6 * u, 24 * u);
+          }
+          for (let y = Math.ceil((cam.lat - hv) / iv) * iv; y <= cam.lat + hv; y += iv) {
+            const p = XY(cam.lon, y); g.beginPath(); g.moveTo(0, p[1]); g.lineTo(W_, p[1]); g.stroke();
+            g.textAlign = 'left'; g.fillText(Math.abs(y) + '°' + (y < 0 ? 'S' : 'N'), 8 * u, p[1] - 6 * u);
+          }
+        }
+        const ppLat = W_ / cam.span / cosv;
+        for (const it of items) {
+          if (it.si > step || it.type !== 'area') continue;
+          const p = ease((t - it.t0) / 1700); if (p <= 0) continue;
+          g.fillStyle = tint(it.color, .3); g.strokeStyle = tint(it.color, .95 * p); g.lineWidth = 2.5 * u;
+          let cx, cy, ly = 10 * u;
+          if (it.points && it.points.length > 2) {
+            const pts = it.points.map(q => XY(q[0], q[1])), path = () => { g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); };
+            cx = pts.reduce((a, q) => a + q[0], 0) / pts.length; cy = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+            const far = Math.max(...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy)));
+            path(); g.save(); g.clip(); disc(cx, cy, far * p); g.fill(); g.restore(); path(); g.stroke();
+          } else if (scNum(it.lon) && scNum(it.lat) && +it.km > 0) {
+            const c = XY(+it.lon, +it.lat); cx = c[0]; cy = c[1];
+            const rr = +it.km / 111.32 * ppLat; ly = rr + 34 * u;
+            disc(cx, cy, rr * p); g.fill(); g.stroke();
+          } else continue;
+          if (it.name) { g.globalAlpha = ease((t - it.t0 - 600) / 700); g.fillStyle = tint(it.color, 1); label(String(it.name), cx, cy + ly, Math.round(30 * u), 'center', halo); g.globalAlpha = 1; }
+        }
+        for (const it of items) {
+          if (it.si > step || it.type !== 'route' || !it.path) continue;
+          const p = cl((t - it.t0) / 2600); if (p <= 0) continue;
+          const pts = it.path.map(q => XY(q[0], q[1])), f = (1 - Math.pow(1 - p, 2)) * (pts.length - 1), n = Math.floor(f), w = f - n;
+          const end = n >= pts.length - 1 ? pts[pts.length - 1] : [lerp(pts[n][0], pts[n + 1][0], w), lerp(pts[n][1], pts[n + 1][1], w)];
+          g.lineCap = g.lineJoin = 'round'; g.shadowColor = tint(it.color, .9); g.shadowBlur = im ? 16 : 0; g.strokeStyle = tint(it.color, .95); g.lineWidth = 4.5 * u;
+          g.beginPath(); for (let i = 0; i <= Math.min(n, pts.length - 1); i++) { if (i) g.lineTo(pts[i][0], pts[i][1]); else g.moveTo(pts[i][0], pts[i][1]); } g.lineTo(end[0], end[1]); g.stroke();
+          g.shadowBlur = 0; g.fillStyle = `rgba(${dot},1)`;
+          if (p < 1) { disc(end[0], end[1], 7 * u); g.fill(); }
+          else for (let j = 0; j < 7; j++) {
+            const a = ((t - it.t0) * .00011 + j / 7) % 1 * (pts.length - 1), i = Math.floor(a), q = pts[i], q2 = pts[Math.min(pts.length - 1, i + 1)];
+            disc(lerp(q[0], q2[0], a - i), lerp(q[1], q2[1], a - i), 4 * u); g.fill();
+          }
+          if (it.name) { const m = pts[Math.floor(pts.length / 2)]; g.globalAlpha = ease((t - it.t0 - 1400) / 700); g.fillStyle = tint(it.color, 1); label(String(it.name), m[0], m[1] - 18 * u, Math.round(28 * u), 'center', halo); g.globalAlpha = 1; }
+        }
+        for (const it of items) {
+          if (it.si > step || it.type !== 'place' || !scNum(it.lon) || !scNum(it.lat)) continue;
+          const p = ease((t - it.t0) / 600); if (p <= 0) continue;
+          const q = XY(+it.lon, +it.lat), x = q[0], y = q[1], pulse = ((t - it.t0) % 2400) / 2400;
+          g.strokeStyle = `rgba(${dot},${.7 * (1 - pulse)})`; g.lineWidth = 2 * u; disc(x, y, (8 + 26 * pulse) * u); g.stroke();
+          g.fillStyle = `rgba(${dot},1)`; disc(x, y, 8 * u * p); g.fill();
+          g.strokeStyle = halo; g.lineWidth = 2 * u; g.stroke();
+          g.globalAlpha = p; const left = it.side === 'left' || x > W_ - 260 * u;
+          g.fillStyle = ink; label(String(it.name || ''), x + (left ? -18 : 18) * u, y + 11 * u, Math.round(32 * u), left ? 'right' : 'left', halo); g.globalAlpha = 1;
+        }
+        if (credit) { g.fillStyle = im ? 'rgba(255,255,255,.78)' : col('ink', .6); label(credit, W_ - 16 * u, H_ - 14 * u, Math.round(20 * u), 'right', halo); }
+      }
+    };
+  },
+
+  /* 4 관계망: 노드가 뜨고 선이 이어진다 */
+  network(E) {
+    const { g, items, col, text, label, box, ease, lerp, cl, INK, PANEL, FONT } = E;
+    const nodes = {}, links = [];
+    items.forEach(it => {
+      if (it.type === 'node' && it.id != null) { it.id = String(it.id); it.name = String(it.name == null ? it.id : it.name); it.px = 250 + cl((+it.x || 0) / 100) * 1420; it.py = 205 + cl((+it.y || 0) / 100) * 470; nodes[it.id] = it; }
+      else if (it.type === 'link') links.push(it);
+    });
+    if (!Object.keys(nodes).length) throw new Error('nodes');
+    const edge = (n, tx, ty) => { const dx = tx - n.px, dy = ty - n.py, k = Math.min((n.w / 2 + 10) / Math.abs(dx || 1e-6), 48 / Math.abs(dy || 1e-6)); return [n.px + dx * k, n.py + dy * k]; };
+    let foc = null;
+    return {
+      go(s) { foc = scFocus(s); },
+      settle() {},
+      draw(t) {
+        const step = E.step();
+        g.font = `700 34px ${FONT}`; for (const id in nodes) nodes[id].w = g.measureText(nodes[id].name).width + 60;
+        for (const l of links) {
+          const a = nodes[l.from], b = nodes[l.to]; if (l.si > step || !a || !b || a.si > step || b.si > step) continue;
+          const p = ease((t - l.t0) / 900); if (p <= 0) continue;
+          const p1 = edge(a, b.px, b.py), p2 = edge(b, a.px, a.py), x1 = p1[0], y1 = p1[1], x2 = p2[0], y2 = p2[1], xe = lerp(x1, x2, p), ye = lerp(y1, y2, p);
+          const c = l.kind === 'rival' ? 'red' : l.kind === 'cause' ? 'hi' : 'ink', dim = foc && !(foc.includes(String(l.from)) && foc.includes(String(l.to))) ? .18 : 1;
+          g.globalAlpha = dim; g.strokeStyle = col(c, c === 'ink' ? .55 : .95); g.lineWidth = l.kind === 'cause' ? 5.5 : 3.5; g.lineCap = 'round';
+          g.setLineDash(l.kind === 'rival' ? [16, 12] : []); g.beginPath(); g.moveTo(x1, y1); g.lineTo(xe, ye); g.stroke(); g.setLineDash([]);
+          if (l.kind === 'cause' && p > .9) {
+            const an = Math.atan2(y2 - y1, x2 - x1); g.fillStyle = col(c, 1); g.beginPath(); g.moveTo(x2, y2);
+            g.lineTo(x2 - 24 * Math.cos(an - .42), y2 - 24 * Math.sin(an - .42)); g.lineTo(x2 - 24 * Math.cos(an + .42), y2 - 24 * Math.sin(an + .42)); g.closePath(); g.fill();
+          }
+          if (l.label && p > .6) { g.globalAlpha = dim * ease((p - .6) * 4); g.fillStyle = col(c, 1); label(String(l.label), (x1 + x2) / 2, (y1 + y2) / 2 - 12, 26, 'center'); }
+        }
+        for (const id in nodes) {
+          const n = nodes[id]; if (n.si > step) continue; const p = ease((t - n.t0) / 600); if (p <= 0) continue;
+          g.globalAlpha = p * (foc && !foc.includes(id) ? .25 : 1);
+          box(n.px - n.w / 2, n.py - 38 + (1 - p) * 14, n.w, 76, 38); g.fillStyle = PANEL; g.fill(); g.strokeStyle = col(n.color || 'blue', 1); g.lineWidth = 4; g.stroke();
+          text(n.name, n.px, n.py + 12 + (1 - p) * 14, 34, 700, INK, 'center');
+        }
+        g.globalAlpha = 1;
+      }
+    };
+  },
+
+  /* 5 전후 변형: 같은 상자가 새 구조로 옮겨 간다 */
+  morph(E) {
+    const { g, spec, col, text, label, box, ease, INK, MUTE, PANEL } = E;
+    const B = scArr(spec.boxes).filter(b => b && b.id != null).slice(0, 16).map(b => Object.assign({}, b, { id: String(b.id), name: String(b.name == null ? b.id : b.name), x: 960, y: 420, w: 260, al: 0 }));
+    if (!B.length) throw new Error('boxes');
+    const byId = {}; B.forEach(b => { byId[b.id] = b; });
+    const lay = st => {
+      const rows = {}; B.forEach(b => { if (Number.isInteger(b[st])) (rows[b[st]] = rows[b[st]] || []).push(b); });
+      const nR = Math.max(0, ...Object.keys(rows).map(Number)) + 1, rh = Math.min(175, 520 / nR), out = {};
+      Object.keys(rows).forEach(r => { const list = rows[r], sp = Math.min(400, 1640 / list.length); list.forEach((b, i) => { out[b.id] = { x: 960 + (i - (list.length - 1) / 2) * sp, y: 225 + r * rh, w: Math.min(330, sp - 40) }; }); });
+      return out;
+    };
+    const LA = lay('a'), LB = lay('b'); let st = '', foc = null, ts = 0;
+    const lost = B.filter(b => LA[b.id] && !LB[b.id]), GONE = {}; lost.forEach((b, i) => { GONE[b.id] = { x: 960 + (i - (lost.length - 1) / 2) * 340, y: 705, w: 280 }; });
+    B.forEach(b => { const q = LA[b.id] || LB[b.id]; if (q) { b.x = q.x; b.y = q.y; b.w = q.w; } });
+    const L = spec.labels || {};
+    return {
+      go(s, i, prev, now) { const ns = s.state === 'b' ? 'b' : 'a'; if (ns !== st) { st = ns; ts = now; } foc = scFocus(s); },
+      draw(t) {
+        const Lc = st === 'a' ? LA : LB;
+        B.forEach((b, i) => {
+          const p = Lc[b.id], q = p || (st === 'b' ? GONE[b.id] : LB[b.id]) || LA[b.id]; if (!q) return;
+          const k = t - ts > i * 90 ? .07 : 0; b.x += (q.x - b.x) * k; b.y += (q.y - b.y) * k; b.w += (q.w - b.w) * k;
+          b.al += ((p ? (foc && !foc.includes(b.id) ? .3 : 1) : st === 'b' ? .6 : 0) - b.al) * .07;
+        });
+        B.forEach(b => {
+          const pa = byId[st === 'a' ? b.parentA : b.parentB]; if (!pa || !Lc[b.id] || !Lc[pa.id]) return;
+          g.globalAlpha = Math.min(b.al, pa.al) * ease((t - ts - 700) / 800); g.strokeStyle = col('ink', .45); g.lineWidth = 2.5;
+          const my = (pa.y + b.y) / 2; g.beginPath(); g.moveTo(pa.x, pa.y + 44); g.lineTo(pa.x, my); g.lineTo(b.x, my); g.lineTo(b.x, b.y - 44); g.stroke();
+        });
+        B.forEach(b => {
+          if (b.al < .01) return; const gone = !Lc[b.id], fresh = st === 'b' && !LA[b.id] && !gone;
+          g.globalAlpha = b.al; box(b.x - b.w / 2, b.y - 44, b.w, 88, 14); g.fillStyle = PANEL;
+          if (fresh) { g.shadowColor = col('hi', .9); g.shadowBlur = 22 + 10 * Math.sin(t * .004); } g.fill(); g.shadowBlur = 0;
+          g.setLineDash(gone ? [10, 8] : []); g.strokeStyle = col(fresh ? 'hi' : (b.color || 'blue'), 1); g.lineWidth = 3.5; g.stroke(); g.setLineDash([]);
+          text(b.name, b.x, b.y + (b.note ? -1 : 12), 33, 700, INK, 'center', b.w - 24); if (b.note) text(String(b.note), b.x, b.y + 30, 22, 400, MUTE, 'center', b.w - 20);
+          if (gone || fresh) { g.globalAlpha = b.al; g.fillStyle = col(gone ? 'red' : 'hi', 1); label(gone ? (L.gone || '없어짐') : (L.fresh || '새로 생김'), b.x, b.y + 74, 24, 'center'); }
+        });
+        g.globalAlpha = 1; text(String((st === 'a' ? L.a : L.b) || (st === 'a' ? '바뀌기 전' : '바뀐 뒤')), 1810, 138, 38, 800, col('hi', 1), 'right');
+      }
+    };
+  },
+
+  /* 6 사료 클로즈업: 전체를 보여 주고 한 구절로 다가간다 */
+  source(E) {
+    const { g, spec, col, text, box, ease, lerp, INK, MUTE, FONT } = E;
+    const d = spec.doc || {}, LN = scArr(d.lines).map(String).filter(Boolean).slice(0, 12);
+    if (!LN.length) throw new Error('doc');
+    const F2 = spec.font === 'serif' ? '"Noto Serif KR", "Nanum Myeongjo", "Batang", serif' : FONT;
+    const n = LN.length, fs = Math.min(48, Math.floor(480 / (n * 1.62))), lh = fs * 1.62, top = 215, X0 = 410, PW = 1100;
+    let z = 1, zt = 1, cy = 450, cyt = 450, cur = null, ts = 0;
+    return {
+      go(s, i, prev, now) { cur = Number.isInteger(s.line) && LN[s.line] != null ? s : null; zt = cur ? 1.3 : 1; cyt = cur ? top + s.line * lh + lh / 2 : 450; ts = now; },
+      settle() { z = zt; cy = cyt; },
+      draw(t) {
+        z += (zt - z) * .05; cy += (cyt - cy) * .05;
+        g.save(); g.translate(960, 450); g.scale(z, z); g.translate(-960, -cy);
+        box(X0 - 64, top - 64, PW + 128, n * lh + 150, 10); g.fillStyle = col('ink', .06); g.fill(); g.strokeStyle = col('ink', .28); g.lineWidth = 1.5; g.stroke();
+        const dimA = cur ? lerp(1, .2, ease((t - ts) / 600)) : 1;
+        LN.forEach((s, i) => {
+          const y = top + i * lh + fs * .82, on = cur && cur.line === i;
+          if (on) {
+            g.font = `500 ${fs}px ${F2}`;
+            const ph = cur.phrase && s.includes(cur.phrase) ? String(cur.phrase) : s, x1 = X0 + g.measureText(s.slice(0, s.indexOf(ph))).width, w = g.measureText(ph).width, p = ease((t - ts - 500) / 900);
+            g.fillStyle = col('hi', .3); g.fillRect(x1 - 6, y - fs * .9, (w + 12) * p, fs * 1.22); g.fillStyle = col('hi', 1); g.fillRect(x1, y + fs * .2, w * p, 4);
+          }
+          g.globalAlpha = on ? 1 : dimA; text(s, X0, y, fs, 500, INK, 'left', 0, F2); g.globalAlpha = 1;
+        });
+        g.globalAlpha = dimA; text([d.title, d.meta].filter(Boolean).join(' · '), X0, top + n * lh + 46, 24, 500, MUTE); g.globalAlpha = 1;
+        g.restore();
+      }
+    };
+  },
+
+  /* 7 흐름 입자: 띠의 굵기가 양이다 */
+  flow(E) {
+    const { g, spec, items, N, col, text, disc, ease, lerp, INK, MUTE } = E;
+    const F = items.filter(it => it.from != null && it.to != null && +it.amount > 0), Ln = [], Rn = [];
+    if (!F.length) throw new Error('flows');
+    F.forEach(f => { f.from = String(f.from); f.to = String(f.to); f.amount = +f.amount; if (!Ln.includes(f.from)) Ln.push(f.from); if (!Rn.includes(f.to)) Rn.push(f.to); });
+    const tot = (names, key) => names.map(nm => F.filter(f => f[key] === nm).reduce((a, f) => a + f.amount, 0)), LS = tot(Ln, 'from'), RS = tot(Rn, 'to');
+    const GAP = 24, sum = a => a.reduce((x, y) => x + y, 0) || 1, sc = Math.min((500 - GAP * (Ln.length - 1)) / sum(LS), (500 - GAP * (Rn.length - 1)) / sum(RS));
+    const stack = S_ => { const hs = S_.map(v => Math.max(18, v * sc)); let y = 440 - (sum(hs) + GAP * (S_.length - 1)) / 2; return hs.map(hh => { const o = { y, h: hh, used: 0 }; y += hh + GAP; return o; }); };
+    const LP = stack(LS), RP = stack(RS), maxA = Math.max(...F.map(f => f.amount), 1), XL = 470, XR = 1330, rnd = scRand(11);
+    const amt = v => (Math.round(v * 10) / 10).toLocaleString('en-US') + (spec.suffix || '');
+    F.forEach((f, i) => {
+      const a = LP[Ln.indexOf(f.from)], b = RP[Rn.indexOf(f.to)]; f.th = Math.max(3, f.amount * sc);
+      const one = (key, nm) => F.filter(q => q[key] === nm).length === 1;
+      f.y1 = one('from', f.from) ? a.y + a.h / 2 : a.y + a.used + f.th / 2; a.used += f.th; f.y2 = one('to', f.to) ? b.y + b.h / 2 : b.y + b.used + f.th / 2; b.used += f.th;
+      f.c = N[f.color] ? f.color : SC_PAL[i % 6];
+      f.seed = Array.from({ length: Math.max(2, Math.round(f.amount / maxA * 44)) }, () => [rnd(), rnd() - .5]);
+    });
+    const at = (f, w) => [lerp(XL, XR, w), lerp(f.y1, f.y2, w * w * (3 - 2 * w))];
+    let foc = null;
+    return {
+      go(s) { foc = scFocus(s); },
+      settle() {},
+      draw(t) {
+        const step = E.step(), vis = F.filter(f => f.si <= step);
+        for (const f of vis) {
+          const p = ease((t - f.t0) / 1500); if (p <= 0) continue; const dim = foc && !foc.includes(f.to) && !foc.includes(f.from) ? .22 : 1;
+          g.strokeStyle = col(f.c, .3 * dim); g.lineWidth = f.th; g.lineCap = 'butt'; g.beginPath();
+          for (let w = 0; w <= p + .001; w += .025) { const q = at(f, Math.min(w, p)); if (w) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.stroke();
+          g.fillStyle = col(f.c, .95 * dim);
+          for (const sd of f.seed) { const w = (t * .00008 * (.6 + sd[0] * .8) + sd[0]) % 1; if (w > p) continue; const q = at(f, w); disc(q[0], q[1] + sd[1] * f.th * .82, 3.2); g.fill(); }
+        }
+        Ln.forEach((nm, i) => { const o = LP[i]; g.fillStyle = col('ink', .9); g.fillRect(XL - 20, o.y, 12, o.h); text(nm, XL - 40, o.y + o.h / 2 + 12, 36, 700, INK, 'right', 400); });
+        Rn.forEach((nm, i) => {
+          const fl = vis.filter(f => f.to === nm); if (!fl.length) return; const o = RP[i], a = ease((t - fl[0].t0 - 900) / 700), dim = foc && !foc.includes(nm) ? .3 : 1;
+          g.globalAlpha = a * dim; g.fillStyle = col(fl[0].c, 1); g.fillRect(XR + 8, o.y, 12, o.h);
+          text(nm, XR + 40, o.y + o.h / 2 + 11, 31, 700, INK); const w = g.measureText(nm).width;
+          text(fl[0].label ? String(fl[0].label) : amt(fl.reduce((x, f) => x + f.amount, 0)), XR + 58 + w, o.y + o.h / 2 + 11, 29, 700, col(fl[0].c, 1)); g.globalAlpha = 1;
+        });
+        if (spec.unit) text(String(spec.unit), 110, 136, 28, 500, MUTE);
+      }
+    };
+  },
+
+  /* 8 갈림길: 선택지가 갈라지고, 반의 선택과 실제 역사를 견준다 */
+  fork(E) {
+    const { g, spec, col, text, label, wrap, box, disc, ease, INK, MUTE, PANEL, FONT } = E;
+    const O = scArr(spec.options).filter(o => o && o.name).slice(0, 4), k = O.length, act = spec.actual;
+    if (k < 2) throw new Error('options');
+    const ys = O.map((_, i) => 215 + i * (440 / (k - 1))), LV = { situation: 0, options: 1, actual: 2 }, L = spec.labels || {};
+    let lv = -1, pick = null; const tl = [0, 0, 0];
+    const bz = (i, w) => { const v = 1 - w, y = ys[i]; return [v * v * v * 640 + 3 * v * v * w * 850 + 3 * v * w * w * 850 + w * w * w * 1050, v * v * v * 435 + 3 * v * v * w * 435 + 3 * v * w * w * y + w * w * w * y]; };
+    return {
+      go(s, i, prev, now) { const nl = LV[s.show] == null ? 0 : LV[s.show]; if (nl !== lv) { for (let j = Math.max(0, lv + 1); j <= nl; j++) tl[j] = now; lv = nl; } },
+      settle() {},
+      click(x, y) { if (lv !== 1) return false; const i = ys.findIndex(v => x >= 1070 && x <= 1800 && Math.abs(y - v) <= 54); if (i < 0) return false; pick = pick === i ? null : i; return true; },
+      draw(t) {
+        const p0 = ease((t - tl[0]) / 900); g.lineCap = 'round'; g.strokeStyle = col('gray', .9); g.lineWidth = 8; g.beginPath(); g.moveTo(130, 435); g.lineTo(130 + 510 * p0, 435); g.stroke();
+        g.globalAlpha = ease((t - tl[0] - 300) / 800); g.font = `500 31px ${FONT}`; const sl = wrap(String(spec.situation || ''), 480);
+        sl.forEach((ln, i) => text(ln, 130, 396 - (sl.length - 1 - i) * 45, 31, 500, INK)); g.globalAlpha = 1;
+        if (lv >= 1) O.forEach((o, i) => {
+          const p = ease((t - tl[1] - i * 220) / 900); if (p <= 0) return; const isAct = lv >= 2 && i === act, off = lv >= 2 && i !== act;
+          g.strokeStyle = isAct ? col('hi', 1) : col('gray', off ? .25 : .9); g.lineWidth = isAct ? 10 : 7;
+          if (isAct) { g.shadowColor = col('hi', .9); g.shadowBlur = 20; }
+          g.beginPath(); for (let w = 0; w <= p + .001; w += .04) { const q = bz(i, Math.min(w, p)); if (w) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.stroke(); g.shadowBlur = 0;
+          g.globalAlpha = p * (off ? .4 : 1); box(1070, ys[i] - 54, 740, 108, 16); g.fillStyle = PANEL; g.fill();
+          g.strokeStyle = isAct ? col('hi', 1) : pick === i ? col('blue', 1) : col('ink', .25); g.lineWidth = isAct || pick === i ? 4.5 : 1.5; g.stroke();
+          text(String(o.name), 1100, ys[i] + (o.note ? -6 : 12), 34, 700, INK, 'left', 680); if (o.note) text(String(o.note), 1100, ys[i] + 32, 24, 400, MUTE, 'left', 680);
+          g.globalAlpha = p; let tx = 1794;
+          if (isAct) { g.fillStyle = col('hi', 1); label(String(L.actual || '실제 역사'), tx, ys[i] - 64, 25, 'right'); tx -= 140; }
+          if (pick === i) { g.fillStyle = col('blue', 1); label(String(L.pick || '우리 반의 선택'), tx, ys[i] - 64, 25, 'right'); }
+          g.globalAlpha = 1;
+        });
+        g.fillStyle = col('hi', 1); disc(640, 435, 11 * p0); g.fill();
+        if (lv >= 2 && O[act]) { const q = bz(act, ease((t - tl[2]) / 1500)); g.fillStyle = INK; disc(q[0], q[1], 9); g.fill(); }
+      }
+    };
+  }
+};
+
+// 상자에 장면을 올린다. live면 움직이고(지금 보는 슬라이드), 아니면 한 장면만 그려 둔다(쉬는 슬라이드·썸네일·인쇄).
+// state: 보여 줄 칸(-1은 마지막 칸, null은 재생을 기다리는 빈 화면)
+function sceneMount(el, cv, state, live) {
+  const old = SCENES.get(el); if (old) old.dead = true;
+  SCENES.delete(el);
+  cv = cv || $(':scope > canvas.hz-sc-cv', el);
+  if (!cv) return null;
+  const onDeck = el.isConnected && !!el.closest('#deck');
+  const wait = state == null;
+  if (!onDeck) live = false;
+  const bw = el.clientWidth || num(el.style.width), bh = el.clientHeight || num(el.style.height);
+  if (bw < 20 || bh < 20) return null;
+  const R = onDeck ? clamp(scale * (window.devicePixelRatio || 1), 1, 2) : .5;
+  cv.width = Math.round(bw * R); cv.height = Math.round(bh * R);
+  cv.classList.remove('hz-sc-wait');
+  const g = cv.getContext('2d');
+  const th = sceneTheme(el), N = th.N, FONT = th.font;
+  const col = (c, a) => { const q = N[c] || N.hi; return `rgba(${q[0]},${q[1]},${q[2]},${a})`; };
+  const fail = err => {
+    const hint = err && /^[a-z]{2,12}$/i.test(String(err.message || '')) ? String(err.message) : '';
+    try {
+      g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, bw, bh); g.globalAlpha = 1; g.setLineDash([10, 8]); g.strokeStyle = `rgba(${N.mute.join(',')},.8)`; g.lineWidth = 3; g.strokeRect(6, 6, bw - 12, bh - 12); g.setLineDash([]);
+      g.font = `600 ${Math.max(18, Math.min(30, bw / 28))}px ${FONT}`; g.textAlign = 'center'; g.fillStyle = `rgba(${N.mute.join(',')},1)`;
+      g.fillText(hint ? '장면 자료(JSON)를 읽지 못했어요 · "' + hint + '" 부분이 비었거나 모자랍니다' : '장면 자료(JSON)를 읽지 못했어요 · kind와 steps를 확인하세요', bw / 2, bh / 2, bw - 40);
+    } catch (e) { /* 무시 */ }
+  };
+  const spec = sceneSpec(el);
+  N.hi = (spec && N[spec.accent]) || N.accent;
+  if (!spec || !SCENE_KIND[spec.kind]) { fail(); return null; }
+  const steps = spec.steps.map(s => (s && typeof s === 'object' ? s : {}));
+  const k = Math.min(bw / 1920, bh / 700), ox = (bw - 1920 * k) / 2, oy = (bh - 700 * k) / 2 - 100 * k;
+  const cl = x => Math.min(1, Math.max(0, x)), ease = x => 1 - Math.pow(1 - cl(x), 3), lerp = (a, b, w) => a + (b - a) * w;
+  const text = (s, x, y, size, weight, fill, align, maxW, font) => { g.font = `${weight} ${size}px ${font || FONT}`; g.textAlign = align || 'left'; g.fillStyle = fill; if (maxW) g.fillText(s, x, y, maxW); else g.fillText(s, x, y); };
+  const label = (s, x, y, size, align, halo) => { g.font = `700 ${size}px ${FONT}`; g.textAlign = align || 'left'; g.lineJoin = 'round'; g.strokeStyle = halo || col('bg', .88); g.lineWidth = size * .24; g.strokeText(s, x, y); g.fillText(s, x, y); };
+  const wrap = (s, maxW) => { const out = []; let line = ''; for (const w of String(s).split(' ')) { const tt = line ? line + ' ' + w : w; if (line && g.measureText(tt).width > maxW) { out.push(line); line = w; } else line = tt; } out.push(line); return out; };
+  const box = (x, y, w, hh, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, hh, r); else g.rect(x, y, w, hh); };
+  const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 6.2832); };
+  const items = [];
+  steps.forEach((s, si) => scArr(s.add).forEach(e => { if (e && typeof e === 'object') items.push(Object.assign({}, e, { si, t0: 0 })); }));
+  const p = { el, cv, live, dead: false, step: -1, off: 0, n: steps.length, looping: false };
+  const E = { el, g, spec: Object.assign({}, spec, { steps }), items, N, FONT, cl, ease, lerp, col, text, label, wrap, box, disc, bw, bh, step: () => p.step,
+    vx0: -ox / k, vx1: (bw - ox) / k, INK: col('ink', 1), MUTE: col('mute', 1), PANEL: col('panel', .97), dark: th.dark };
+  let K;
+  try { K = SCENE_KIND[spec.kind](E); } catch (e) { fail(e); return null; }
+  const clock = () => performance.now() + p.off;
+  const frame = t => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; g.shadowBlur = 0; g.setLineDash([]); g.lineCap = 'butt';
+    if (K.full) g.setTransform(R, 0, 0, R, 0, 0); else g.setTransform(R * k, 0, 0, R * k, R * ox, R * oy);
+    K.draw(t);
+    g.globalAlpha = 1; g.shadowBlur = 0; g.setLineDash([]);
+  };
+  const safe = t => { try { frame(t); return true; } catch (e) { p.dead = true; fail(); return false; } };
+  p.go = n => {
+    if (p.dead) return;
+    n = clamp(n < 0 ? steps.length - 1 : n, 0, steps.length - 1);
+    const now = clock(), prev = p.step; let c = 0;
+    items.forEach(it => { if (it.si > prev && it.si <= n) it.t0 = now + 500 + (c++) * 220; });
+    p.step = n;
+    try { K.go(steps[n], n, prev, now); } catch (e) { p.dead = true; fail(); }
+  };
+  // 움직임을 건너뛰고 다 끝난 모습으로
+  p.settle = () => {
+    if (p.dead || p.step < 0) return;
+    if (K.settle) K.settle();
+    const t = clock() + 20000, n = K.settle ? 2 : 140;
+    for (let i = 1; i <= n; i++) if (!safe(t + i * 50)) return;
+    p.off += 20000 + n * 50;
+  };
+  p.loop = () => {
+    if (p.looping || p.dead) return; p.looping = true;
+    const tick = () => {
+      if (p.dead || !cv.isConnected) { p.looping = false; return; }
+      if (p.step >= 0 && !safe(clock())) return;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  p.click = (cx, cy) => {
+    if (!K.click || p.step < 0 || p.dead) return false;
+    const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return false;
+    const x = (cx - r.left) / r.width * bw, y = (cy - r.top) / r.height * bh;
+    return !!K.click(K.full ? x : (x - ox) / k, K.full ? y : (y - oy) / k);
+  };
+  SCENES.set(el, p);
+  if (live && wait) cv.classList.add('hz-sc-wait');
+  else { p.go(wait ? 0 : state); p.settle(); }
+  if (live && strength() !== 'off') p.loop();
+  return p;
+}
+// 장면을 i번째 칸으로 옮긴다 ('다음'·'이전')
+function sceneGo(el, i) {
+  let p = SCENES.get(el);
+  if (!p || p.dead || !p.live) { p = sceneMount(el, null, i, true); return 0; }
+  p.cv.classList.remove('hz-sc-wait');
+  p.go(i);
+  if (strength() === 'off') { p.settle(); return 0; }
+  return 1400;
+}
+// 갈림길 선택지처럼 장면 안에서 누르는 곳
+let scPt = null;
+if (deck) deck.addEventListener('pointerdown', e => { scPt = { x: e.clientX, y: e.clientY }; }, true);
+function sceneTap(target) {
+  const el = target.closest(SC_SEL), p = el && SCENES.get(el);
+  return !!(p && p.live && !p.dead && scPt && p.click(scPt.x, scPt.y));
+}
+window.addEventListener('beforeprint', () => { $$('#deck ' + SC_SEL).forEach(el => { const p = SCENES.get(el); if (!p || p.dead || p.step < 0) decorate(el); }); });
+
+/* ------------------------------------------------------------------ */
+/* 모션 장면 2 (§4.7): 주제의 '주인공 사물'이 움직이는 장면들            */
+/* pass seats shift patch cycle strata ladder throne grow streams stack */
+/* scale counter tree pyramid tug                                       */
+/* 모든 장면은 steps[0..i]만 보고 i번째 칸의 모습을 정한다(어느 칸으로    */
+/* 바로 들어가도 같은 그림). 움직임은 시간의 함수라서 건너뛸 수 있다.     */
+/* ------------------------------------------------------------------ */
+// 시간만으로 정해지는 값: set으로 목표를 바꾸면 지금 값에서 새 값으로 부드럽게 옮겨 간다
+function scTw() {
+  const m = new Map();
+  const val = (c, t) => { const x = (t - c.t0) / c.d, e = x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3); return c.a + (c.b - c.a) * e; };
+  return {
+    set(k, v, now, d, delay, from) { const c = m.get(k); m.set(k, { a: c ? val(c, now) : (from == null ? v : from), b: v, t0: now + (delay || 0), d: d || 900 }); },
+    get(k, t, dflt) { const c = m.get(k); return c ? val(c, t) : (dflt == null ? 0 : dflt); },
+    has(k) { return m.has(k); }
+  };
+}
+// 몫 나누기: 비율(ws)대로 total개를 정수로 나눈다 (큰 나머지부터)
+function scShare(ws, total) {
+  const sum = ws.reduce((a, b) => a + Math.max(0, +b || 0), 0) || 1, raw = ws.map(w => Math.max(0, +w || 0) / sum * total), out = raw.map(Math.floor);
+  let left = total - out.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).forEach(q => { if (left > 0) { out[q[1]]++; left--; } });
+  return out;
+}
+const scFmt = v => (Math.round(v * 10) / 10).toLocaleString('en-US');
+// 작은 그림 기호. (x, y)가 가운데, s가 크기. fill로 칠하고 line으로 선을 긋는다
+function scIcon(g, kind, x, y, s, fill, line) {
+  const h = s / 2, P = (...a) => { g.beginPath(); a.forEach((q, i) => (i ? g.lineTo(x + q[0] * h, y + q[1] * h) : g.moveTo(x + q[0] * h, y + q[1] * h))); g.closePath(); };
+  const L = (...a) => { g.beginPath(); for (let i = 0; i < a.length; i += 2) { g.moveTo(x + a[i][0] * h, y + a[i][1] * h); g.lineTo(x + a[i + 1][0] * h, y + a[i + 1][1] * h); } g.stroke(); };
+  g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = Math.max(1.5, s * .045); g.fillStyle = fill; g.strokeStyle = line;
+  if (kind === 'doc') {
+    P([-.62, -.9], [.3, -.9], [.62, -.56], [.62, .9], [-.62, .9]); g.fill(); g.stroke();
+    L([.3, -.9], [.3, -.56], [.3, -.56], [.62, -.56], [-.36, -.2], [.36, -.2], [-.36, .16], [.36, .16], [-.36, .52], [.1, .52]);
+  } else if (kind === 'sack') {
+    g.beginPath(); g.moveTo(x - .3 * h, y - .56 * h); g.bezierCurveTo(x - 1.1 * h, y - .1 * h, x - .95 * h, y + .95 * h, x, y + .92 * h); g.bezierCurveTo(x + .95 * h, y + .95 * h, x + 1.1 * h, y - .1 * h, x + .3 * h, y - .56 * h); g.closePath(); g.fill(); g.stroke();
+    P([-.3, -.56], [-.5, -.95], [.5, -.95], [.3, -.56]); g.fill(); g.stroke(); L([-.34, -.56], [.34, -.56]);
+  } else if (kind === 'person') {
+    g.beginPath(); g.arc(x, y - .48 * h, .36 * h, 0, 6.2832); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - .72 * h, y + .9 * h); g.bezierCurveTo(x - .72 * h, y - .2 * h, x + .72 * h, y - .2 * h, x + .72 * h, y + .9 * h); g.closePath(); g.fill(); g.stroke();
+  } else if (kind === 'house') {
+    P([-.95, -.12], [0, -.92], [.95, -.12], [.7, -.12], [.7, .88], [-.7, .88], [-.7, -.12]); g.fill(); g.stroke(); L([-.18, .88], [-.18, .3], [-.18, .3], [.18, .3], [.18, .3], [.18, .88]);
+  } else if (kind === 'field') {
+    P([-.95, -.6], [.95, -.6], [.95, .6], [-.95, .6]); g.fill(); g.stroke(); L([-.95, -.2], [.95, -.2], [-.95, .2], [.95, .2], [-.32, -.6], [-.32, .6], [.32, -.6], [.32, .6]);
+  } else if (kind === 'chair') {
+    P([-.6, -.9], [.6, -.9], [.6, .1], [-.6, .1]); g.fill(); g.stroke(); P([-.8, .1], [.8, .1], [.8, .42], [-.8, .42]); g.fill(); g.stroke(); L([-.62, .42], [-.62, .92], [.62, .42], [.62, .92]);
+  } else if (kind === 'crate') {
+    P([-.96, -.62], [.96, -.62], [.96, .62], [-.96, .62]); g.fill(); g.stroke(); L([-.58, -.62], [-.58, .62], [-.2, -.62], [-.2, .62], [.2, -.62], [.2, .62], [.58, -.62], [.58, .62]);
+  } else if (kind === 'bowl') {
+    g.beginPath(); g.moveTo(x - .95 * h, y - .25 * h); g.bezierCurveTo(x - .8 * h, y + .9 * h, x + .8 * h, y + .9 * h, x + .95 * h, y - .25 * h); g.closePath(); g.fill(); g.stroke(); L([-.4, .68], [.4, .68]);
+  } else if (kind === 'bundle') {
+    g.beginPath(); if (g.roundRect) g.roundRect(x - .8 * h, y - .7 * h, 1.6 * h, 1.5 * h, .3 * h); else g.rect(x - .8 * h, y - .7 * h, 1.6 * h, 1.5 * h); g.fill(); g.stroke();
+    L([0, -.7], [0, .8], [-.8, .05], [.8, .05]); g.beginPath(); g.arc(x - .16 * h, y - .84 * h, .16 * h, 0, 6.2832); g.stroke(); g.beginPath(); g.arc(x + .16 * h, y - .84 * h, .16 * h, 0, 6.2832); g.stroke();
+  } else if (kind === 'roll') {
+    P([-.95, -.5], [.6, -.5], [.6, .5], [-.95, .5]); g.fill(); g.stroke(); g.beginPath(); g.ellipse(x + .6 * h, y, .32 * h, .5 * h, 0, 0, 6.2832); g.fill(); g.stroke(); g.beginPath(); g.ellipse(x + .6 * h, y, .12 * h, .2 * h, 0, 0, 6.2832); g.stroke();
+  } else if (kind === 'coin') {
+    g.beginPath(); g.arc(x, y, .9 * h, 0, 6.2832); g.fill(); g.stroke(); g.strokeRect(x - .28 * h, y - .28 * h, .56 * h, .56 * h);
+  } else if (kind === 'flag') {
+    L([-.6, -.95], [-.6, .95]); P([-.6, -.9], [.85, -.55], [-.6, -.1]); g.fill(); g.stroke();
+  } else if (kind === 'ship') {
+    P([-.95, .1], [.95, .1], [.6, .75], [-.6, .75]); g.fill(); g.stroke(); L([0, .1], [0, -.9]); P([0, -.85], [.62, -.1], [0, -.1]); g.fill(); g.stroke();
+  } else if (kind === 'sword') {
+    L([0, -.95], [0, .5], [-.42, .32], [.42, .32], [0, .5], [0, .95]);
+  } else { g.beginPath(); g.arc(x, y, .8 * h, 0, 6.2832); g.fill(); g.stroke(); }
+}
+
+Object.assign(SCENE_KIND, {
+  /* 9 전달 경로: 문서(물건)가 길을 따라 건너가고, 길이 바뀌면 쌓이는 곳이 달라진다 */
+  pass(E) {
+    const { g, spec, col, text, box, disc, ease, lerp, cl, INK, MUTE, PANEL, FONT } = E;
+    const ND = {}, list = scArr(spec.nodes).filter(n => n && n.id != null).slice(0, 14).map(n => {
+      const o = Object.assign({}, n, { id: String(n.id), name: String(n.name == null ? n.id : n.name), px: 240 + cl((+n.x || 0) / 100) * 1440, py: 215 + cl((+n.y || 0) / 100) * 450, w: 200 });
+      ND[o.id] = o; return o;
+    });
+    if (list.length < 2) throw new Error('nodes');
+    const icon = String(spec.icon || 'doc'), tw = scTw(), small = list.length > 6;
+    const read = s => scArr(s.paths).map(p => scArr(p).map(String).filter(id => ND[id])).filter(p => p.length > 1).slice(0, 12);
+    const all = spec.steps.map(read), edgeAt = {};
+    all.forEach((ps, si) => ps.forEach(p => { for (let i = 0; i < p.length - 1; i++) { const k = p[i] + '>' + p[i + 1]; if (edgeAt[k] == null) edgeAt[k] = si; } }));
+    let paths = [], ts = 0, foc = null;
+    const rim = (n, tx, ty) => { const dx = tx - n.px, dy = ty - n.py, hh = small ? 34 : 44, k = Math.min((n.w / 2 + 8) / Math.abs(dx || 1e-6), (hh + 8) / Math.abs(dy || 1e-6)); return [n.px + dx * k, n.py + dy * k]; };
+    return {
+      go(s, i, prev, now) {
+        paths = all[i]; ts = now; foc = scFocus(s);
+        const live = new Set(), recv = new Set(), onp = new Set();
+        paths.forEach(p => { p.forEach((id, j) => { onp.add(id); if (j) recv.add(id); if (j) live.add(p[j - 1] + '>' + id); }); });
+        Object.keys(edgeAt).forEach(k => tw.set('e' + k, live.has(k) ? 1 : 0, now, 700, 0, 0));
+        list.forEach(n => { tw.set('n' + n.id, onp.has(n.id) ? 1 : .34, now, 600); tw.set('p' + n.id, recv.has(n.id) ? 1 : 0, now, recv.has(n.id) ? 5200 : 600, recv.has(n.id) ? 900 : 0, 0); });
+      },
+      settle() {},
+      draw(t) {
+        const step = E.step(), fs = small ? 28 : 34, hh = small ? 34 : 44;
+        g.font = `700 ${fs}px ${FONT}`; list.forEach(n => { n.w = Math.max(small ? 120 : 170, g.measureText(n.name).width + 56); });
+        Object.keys(edgeAt).forEach(k => {
+          if (edgeAt[k] > step) return;
+          const [a, b] = k.split('>').map(id => ND[id]), on = tw.get('e' + k, t), p1 = rim(a, b.px, b.py), p2 = rim(b, a.px, a.py);
+          g.lineCap = 'round'; g.setLineDash(on < .5 ? [10, 12] : []); g.strokeStyle = on < .5 ? col('ink', .22) : col('hi', .35 + .6 * on); g.lineWidth = lerp(2.5, 6, on);
+          g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); g.setLineDash([]);
+          if (on > .5) { const an = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]); g.fillStyle = col('hi', on); g.beginPath(); g.moveTo(p2[0], p2[1]); g.lineTo(p2[0] - 22 * Math.cos(an - .45), p2[1] - 22 * Math.sin(an - .45)); g.lineTo(p2[0] - 22 * Math.cos(an + .45), p2[1] - 22 * Math.sin(an + .45)); g.closePath(); g.fill(); }
+        });
+        list.forEach(n => {
+          const a = tw.get('n' + n.id, t, 1) * (foc && !foc.includes(n.id) ? .4 : 1), pile = tw.get('p' + n.id, t), cnt = Math.round(pile * 9);
+          g.globalAlpha = a;
+          for (let j = 0; j < cnt; j++) { g.globalAlpha = a; scIcon(g, icon, n.px + n.w / 2 - 6 - (j % 2) * 5, n.py - hh - 20 - j * 8, small ? 30 : 38, col('bg', 1), col('hi', 1)); }
+          g.globalAlpha = a; box(n.px - n.w / 2, n.py - hh, n.w, hh * 2, 14); g.fillStyle = PANEL; g.fill(); g.strokeStyle = col(n.color || 'blue', 1); g.lineWidth = 3.5; g.stroke();
+          text(n.name, n.px, n.py + fs * .36 - (n.note ? 9 : 0), fs, 700, INK, 'center'); if (n.note) text(String(n.note), n.px, n.py + hh - 9, small ? 17 : 20, 400, MUTE, 'center', n.w - 14);
+        });
+        g.globalAlpha = 1;
+        paths.forEach((p, pi) => {
+          const legs = p.length - 1, T_ = legs * 1500, n = Math.ceil(T_ / 1000) + 1, period = n * 1000;
+          for (let k = 0; k < n; k++) {
+            const age0 = t - ts - 600 - k * 1000 - pi * 170; if (age0 < 0) continue;
+            const age = age0 % period; if (age > T_) continue;
+            const li = Math.min(legs - 1, Math.floor(age / 1500)), w = age / 1500 - li, e = w * w * (3 - 2 * w), a = ND[p[li]], b = ND[p[li + 1]];
+            g.globalAlpha = Math.min(1, age / 220, (T_ - age) / 220);
+            const q1 = rim(a, b.px, b.py), q2 = rim(b, a.px, a.py); scIcon(g, icon, lerp(q1[0], q2[0], e), lerp(q1[1], q2[1], e) - 4, small ? 34 : 42, col('bg', 1), col('hi', 1));
+          }
+        });
+        g.globalAlpha = 1;
+      }
+    };
+  },
+
+  /* 10 자리 색: 반원으로 놓인 자리들이 세력의 색으로 물들고, 한꺼번에 뒤집히거나 섞인다 */
+  seats(E) {
+    const { g, spec, N, col, text, ease, INK, MUTE } = E;
+    const total = clamp(Math.round(+spec.count || 40), 6, 240);
+    const G = scArr(spec.groups).filter(q => q && q.id != null).slice(0, 6).map((q, i) => ({ id: String(q.id), name: String(q.name == null ? q.id : q.name), c: N[q.color] ? q.color : SC_PAL[i % SC_PAL.length] }));
+    if (!G.length) throw new Error('groups');
+    const R = total <= 20 ? 2 : total <= 54 ? 3 : total <= 110 ? 4 : total <= 170 ? 5 : 6, CX = 960, CY = 730, r1 = 570, r0 = 290, dr = (r1 - r0) / (R - 1);
+    const per = scShare(Array.from({ length: R }, (_, j) => r0 + j * dr), total), S = [];
+    per.forEach((n, j) => { const r = r0 + j * dr; for (let i = 0; i < n; i++) { const an = Math.PI * (1 - (n === 1 ? .5 : (i + .5) / n)); S.push({ x: CX + Math.cos(an) * r, y: CY - Math.sin(an) * r, an, sz: Math.min(dr * .74, Math.PI * r / n * .78) }); } });
+    const order = S.map((_, i) => i).sort((a, b) => S[b].an - S[a].an), rank = []; order.forEach((si, k) => { rank[si] = k; });
+    const fillOf = s => { const f = s.fill; const o = Array.isArray(f) ? f : f && typeof f === 'object' ? Object.entries(f) : []; return G.map(q => { const hit = o.find(e => Array.isArray(e) && String(e[0]) === q.id); return hit ? Math.max(0, Math.round(+hit[1] || 0)) : 0; }); };
+    const A = [], C = [];
+    spec.steps.forEach((s, si) => {
+      let cnt = fillOf(s); if (!s.fill && si) cnt = C[si - 1].slice();
+      const seq = []; cnt.forEach((n, gi) => { for (let j = 0; j < n && seq.length < total; j++) seq.push(gi); });
+      if (s.order === 'mix') { const rnd = scRand(31 + si); for (let i = seq.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), x = seq[i]; seq[i] = seq[j]; seq[j] = x; } }
+      A.push(S.map((_, i) => (rank[i] < seq.length ? seq[rank[i]] : -1))); C.push(cnt);
+    });
+    const tw = scTw(); let cur = 0, old = 0, ts = 0, once = false, lab = '';
+    return {
+      go(s, i, prev, now) { cur = i; old = prev >= 0 ? prev : i; ts = now; once = s.at === 'once'; lab = s.label ? String(s.label) : ''; G.forEach((q, gi) => tw.set('c' + gi, C[i][gi], now, 1000, once ? 0 : 500)); },
+      settle() {},
+      draw(t) {
+        S.forEach((s, i) => {
+          const a = A[old][i], b = A[cur][i], x = a === b ? 1 : (t - ts - 300 - (once ? 0 : rank[i] * (1500 / total))) / 520, gi = x < .5 ? a : b, sx = x <= 0 || x >= 1 ? 1 : Math.abs(Math.cos(Math.PI * x));
+          g.save(); g.translate(s.x, s.y); g.rotate(Math.PI / 2 - s.an); g.scale(Math.max(.04, sx), 1);
+          g.beginPath(); if (g.roundRect) g.roundRect(-s.sz / 2, -s.sz / 2, s.sz, s.sz, s.sz * .26); else g.rect(-s.sz / 2, -s.sz / 2, s.sz, s.sz);
+          if (gi >= 0) { g.fillStyle = col(G[gi].c, 1); g.fill(); } else { g.strokeStyle = col('ink', .28); g.lineWidth = 2; g.stroke(); }
+          g.restore();
+        });
+        const vis = G.map((q, gi) => [q, gi]).filter(e => C[cur][e[1]] > 0 || C[old][e[1]] > 0), w = Math.min(190, 460 / Math.max(1, vis.length));
+        vis.forEach((e, k) => {
+          const x = CX + (k - (vis.length - 1) / 2) * w, v = Math.round(tw.get('c' + e[1], t));
+          text(String(v), x, CY - 58, vis.length > 3 ? 54 : 68, 800, col(e[0].c, 1), 'center', w - 10); text(e[0].name, x, CY - 14, vis.length > 3 ? 24 : 28, 600, INK, 'center', w - 8);
+        });
+        if (lab) { g.globalAlpha = ease((t - ts) / 600); text(lab, 1810, 138, 38, 800, col('hi', 1), 'right'); g.globalAlpha = 1; }
+        if (spec.unit) text(String(spec.unit), 110, 136, 28, 500, MUTE);
+      }
+    };
+  },
+
+  /* 11 짐 옮기기: 한 줄에 얹혀 있던 짐이 다른 줄로 옮겨 가고, 짐의 모양이 바뀐다 */
+  shift(E) {
+    const { g, spec, N, col, text, label, ease, lerp, INK, MUTE } = E;
+    const rows = scArr(spec.rows).filter(r => r && r.id != null).slice(0, 2).map(r => {
+      const ws = scArr(r.weights).map(v => Math.max(0, +v || 0)), n = clamp(ws.length || Math.round(+r.count || 6), 1, 14);
+      return { id: String(r.id), name: String(r.name == null ? r.id : r.name), icon: String(r.icon || 'house'), n, ws: ws.length ? ws : null };
+    });
+    const LD = scArr(spec.loads).filter(l => l && l.id != null).slice(0, 4).map((l, i) => ({ id: String(l.id), name: String(l.name == null ? l.id : l.name), icon: String(l.icon || 'bundle'), c: N[l.color] ? l.color : SC_PAL[(i + 1) % SC_PAL.length] }));
+    if (rows.length < 2 || !LD.length) throw new Error('rows');
+    const total = clamp(Math.round(+spec.total || rows[0].n), 1, 40), maxW = Math.max(1, ...rows.map(r => (r.ws ? Math.max(...r.ws) : 1)));
+    rows.forEach((r, ri) => { r.y = ri ? 650 : 360; r.u = Array.from({ length: r.n }, (_, i) => ({ x: 960 + (i - (r.n - 1) / 2) * Math.min(190, 1380 / r.n) + 60, s: r.ws ? 56 + 54 * Math.sqrt(r.ws[i] / maxW) : 92, z: !!r.ws && !r.ws[i] })); });
+    const slots = ri => { const r = rows[ri], cnt = r.ws ? scShare(r.ws, total) : scShare(r.u.map(() => 1), total), out = []; r.u.forEach((u, i) => { for (let j = 0; j < cnt[i]; j++) out.push([u.x + (cnt[i] > 4 ? ((j % 2) - .5) * 44 : 0), r.y - u.s * .5 - 34 - (cnt[i] > 4 ? Math.floor(j / 2) : j) * 46]); }); return out; };
+    const SL = rows.map((_, ri) => slots(ri));
+    const st = spec.steps.map((s, si) => ({ row: Math.max(0, rows.findIndex(r => r.id === String(s.on))), load: Math.max(0, LD.findIndex(l => l.id === String(s.load))), swell: +s.swell > 0 ? +s.swell : 1, agent: s.agent ? String(s.agent) : '', note: s.note ? String(s.note) : '' }));
+    const tw = scTw(); let cur = st[0], old = st[0], ts = 0;
+    return {
+      go(s, i, prev, now) {
+        cur = st[i]; old = st[prev >= 0 ? prev : i]; ts = now;
+        for (let j = 0; j < total; j++) { const q = SL[cur.row][j]; tw.set('x' + j, q[0], now, 1200, 300 + j * 110); tw.set('y' + j, q[1], now, 1200, 300 + j * 110); }
+        tw.set('sw', cur.swell, now, 1000, 500, 1); tw.set('ag', cur.agent ? 1 : 0, now, 700, 0, 0); rows.forEach((r, ri) => tw.set('r' + ri, ri === cur.row ? 1 : .42, now, 800));
+      },
+      settle() {},
+      draw(t) {
+        rows.forEach((r, ri) => {
+          const a = tw.get('r' + ri, t, 1); g.globalAlpha = a;
+          text(r.name, 150, r.y + 12, 32, 700, ri === cur.row ? col('hi', 1) : INK, 'left', 250);
+          r.u.forEach(u => { if (u.z) { g.setLineDash([7, 7]); g.strokeStyle = col('ink', .4); g.lineWidth = 2; g.strokeRect(u.x - 26, r.y - 17, 52, 34); g.setLineDash([]); } else scIcon(g, r.icon, u.x, r.y, u.s, col('ink', .08), col('ink', .7)); });
+        });
+        g.globalAlpha = 1;
+        const sw = tw.get('sw', t, 1), big = sw > 1.02;
+        for (let j = 0; j < total; j++) {
+          const x = tw.get('x' + j, t), y = tw.get('y' + j, t), m = cur.load === old.load ? 1 : ease((t - ts - 500 - j * 110) / 900), sz = 40 * sw;
+          if (m < 1) { g.globalAlpha = 1 - m; scIcon(g, LD[old.load].icon, x, y, sz, col(LD[old.load].c, .9), col('bg', 1)); }
+          g.globalAlpha = m; if (big) { g.shadowColor = col('red', .9); g.shadowBlur = 16; }
+          scIcon(g, LD[cur.load].icon, x, y, sz, col(LD[cur.load].c, .95), col('bg', 1)); g.shadowBlur = 0;
+        }
+        g.globalAlpha = 1;
+        const ag = tw.get('ag', t);
+        if (ag > .01) { const who = cur.agent || old.agent; g.globalAlpha = ag; scIcon(g, 'person', 1730, 505 + (1 - ag) * 20, 92, col('red', .9), col('bg', 1)); g.fillStyle = col('red', 1); label(who, 1730, 590, 28, 'center'); g.globalAlpha = 1; }
+        const ld = LD[cur.load]; g.globalAlpha = ease((t - ts - 700) / 700);
+        scIcon(g, ld.icon, 1560, 142, 38, col(ld.c, .95), col('bg', 1)); text(ld.name + (cur.note ? ' · ' + cur.note : ''), 1590, 154, 30, 700, col(ld.c, 1), 'left', 230); g.globalAlpha = 1;
+        if (spec.unit) text(String(spec.unit), 110, 136, 28, 500, MUTE);
+      }
+    };
+  },
+
+  /* 12 자르고 메우기: 긴 띠가 잘려 구멍이 생기고, 다른 조각들이 그 구멍을 메운다 */
+  patch(E) {
+    const { g, spec, N, col, text, label, box, ease, lerp, cl, INK, MUTE } = E;
+    const V = +spec.value > 0 ? +spec.value : 2, unit = String(spec.unit || ''), X0 = 260, X1 = 1660, W = X1 - X0, Y = 420, Hh = 130, c0 = N[spec.color] ? spec.color : 'hi';
+    const X = v => X0 + v / V * W;
+    const fills = []; let keep = V, cutAt = -1;
+    spec.steps.forEach((s, si) => {
+      if (scNum(s.keep) && +s.keep >= 0 && +s.keep < keep) { keep = +s.keep; cutAt = si; }
+      scArr(s.fill).forEach(f => { if (f && +f.value > 0) fills.push({ si, name: String(f.name == null ? '' : f.name), v: +f.value, c: N[f.color] ? f.color : SC_PAL[(fills.length + 2) % SC_PAL.length] }); });
+    });
+    let a0 = keep; fills.forEach(f => { f.a = a0; a0 = Math.min(V, a0 + f.v); f.b = a0; });
+    const tw = scTw(); let ts = 0;
+    const weave = (x, w, c) => { g.save(); g.beginPath(); g.rect(x, Y, w, Hh); g.clip(); g.strokeStyle = c; g.lineWidth = 2; for (let i = -Hh; i < w; i += 22) { g.beginPath(); g.moveTo(x + i, Y + Hh); g.lineTo(x + i + Hh, Y); g.stroke(); } g.restore(); };
+    return {
+      go(s, i, prev, now) { ts = now; tw.set('cut', cutAt >= 0 && i >= cutAt ? 1 : 0, now, 1300, 300, 0); fills.forEach((f, k) => tw.set('f' + k, i >= f.si ? 1 : 0, now, 900, 300 + fills.filter((q, j) => j < k && q.si === f.si).length * 420, 0)); },
+      settle() {},
+      draw(t) {
+        const step = E.step(), cut = tw.get('cut', t), kx = X(keep), nowKeep = cutAt >= 0 && step >= cutAt;
+        for (let v = 0; v <= V + 1e-6; v += V <= 12 ? 1 : Math.ceil(V / 10)) { g.strokeStyle = col('ink', .3); g.lineWidth = 2; g.beginPath(); g.moveTo(X(v), Y + Hh + 10); g.lineTo(X(v), Y + Hh + 26); g.stroke(); text(scFmt(v) + unit, X(v), Y + Hh + 58, 24, 500, MUTE, 'center'); }
+        g.fillStyle = col(c0, .9); g.fillRect(X0, Y, kx - X0, Hh); weave(X0, kx - X0, col('bg', .22));
+        if (keep < V) {
+          g.setLineDash([12, 10]); g.strokeStyle = col('ink', .45 * cut); g.lineWidth = 2.5; g.strokeRect(kx, Y, X1 - kx, Hh); g.setLineDash([]);
+          if (cut < .995) { const dy = cut * cut * 190; g.globalAlpha = 1 - cut; g.fillStyle = col(c0, .9); g.fillRect(kx + cut * 30, Y + dy, X1 - kx, Hh); weave(kx + cut * 30, X1 - kx, col('bg', .22)); g.globalAlpha = 1; }
+          if (cut > 0 && cut < .9) { g.strokeStyle = col('red', 1 - cut); g.lineWidth = 5; g.beginPath(); g.moveTo(kx, Y - 34); g.lineTo(kx, Y - 34 + (Hh + 68) * cl(cut * 3)); g.stroke(); }
+        }
+        let filled = keep;
+        fills.forEach((f, k) => {
+          const p = tw.get('f' + k, t); if (p <= .001) return; if (p > .5) filled = Math.max(filled, f.b);
+          const x = X(f.a), w = X(f.b) - x, dy = (1 - p) * -210;
+          g.globalAlpha = Math.min(1, p * 1.4); g.fillStyle = col(f.c, .92); g.fillRect(x + 2, Y + dy, w - 4, Hh); weave(x + 2, w - 4, col('bg', .2));
+          g.fillStyle = col(f.c, 1); const up = k % 2 === 0, ly = up ? Y - 30 + dy : Y - 78 + dy;
+          label(f.name, x + w / 2, ly, 28, 'center'); g.strokeStyle = col(f.c, .8); g.lineWidth = 2; g.beginPath(); g.moveTo(x + w / 2, ly + 8); g.lineTo(x + w / 2, Y + dy - 4); g.stroke();
+          g.globalAlpha = 1;
+        });
+        const gap = V - Math.max(keep, filled);
+        if (nowKeep && gap > V * .04) { const gx = (X(Math.max(keep, filled)) + X1) / 2; g.globalAlpha = ease((cut - .6) * 2.5); text(String((spec.labels || {}).gap || '모자란 몫'), gx, Y + Hh / 2 - 6, 28, 600, MUTE, 'center', X1 - X(filled) - 16); text(scFmt(gap) + unit, gx, Y + Hh / 2 + 32, 30, 800, col('red', 1), 'center'); g.globalAlpha = 1; }
+        const shown = lerp(V, keep, cutAt >= 0 ? cut : 0);
+        text(String(spec.name || ''), X0, Y - 150, 40, 800, INK); g.font = `800 40px ${E.FONT}`; const nw = g.measureText(String(spec.name || '')).width;
+        text(scFmt(shown) + unit, X0 + nw + 22, Y - 150, 56, 800, col(c0, 1));
+        if (cut > .5) { g.globalAlpha = ease((cut - .5) * 2); g.fillStyle = INK; label(scFmt(keep) + unit, (X0 + kx) / 2, Y + Hh / 2 + 14, 40, 'center'); g.globalAlpha = 1; }
+      }
+    };
+  },
+
+  /* 13 순환 고리: 물건이 고리를 따라 돌고, 단계마다 양이 불고 도는 속도가 빨라진다 */
+  cycle(E) {
+    const { g, spec, col, text, label, box, ease, lerp, INK, MUTE, PANEL, FONT } = E;
+    const ND = scArr(spec.nodes).map(String).filter(Boolean).slice(0, 6), n = ND.length;
+    if (n < 2) throw new Error('nodes');
+    const legs = scArr(spec.legs).map(String), icon = String(spec.icon || 'sack'), unit = String(spec.unit || ''), CX = 960, CY = 455, RX = 560, RY = 235, span = 6.2832 / n;
+    const at = th => [CX + Math.cos(th) * RX, CY + Math.sin(th) * RY];
+    const st = spec.steps.map(s => ({ am: ND.map((_, i) => clamp(Math.round(+scArr(s.amounts)[i] || 0), 0, 24)), sp: +s.speed > 0 ? +s.speed : 1, lab: s.label ? String(s.label) : '' }));
+    const tw = scTw(); let cur = st[0], ts = 0, ph0 = 0, sp0 = 1;
+    const phase = t => ph0 + (t - ts) * .00011 * sp0;
+    return {
+      go(s, i, prev, now) { ph0 = ts ? phase(now) % 1 : 0; ts = now; cur = st[i]; sp0 = cur.sp; ND.forEach((_, k) => tw.set('a' + k, cur.am[k], now, 900)); },
+      settle() {},
+      draw(t) {
+        const ph = phase(t);
+        ND.forEach((_, i) => {
+          const th0 = Math.PI + i * span, am = tw.get('a' + i, t);
+          g.strokeStyle = col('hi', .22); g.lineWidth = 8 + am * 3.2; g.lineCap = 'butt'; g.beginPath(); g.ellipse(CX, CY, RX, RY, 0, th0 + .2, th0 + span - .2); g.stroke();
+          const mid = at(th0 + span / 2), up = mid[1] < CY, lx = mid[0] + (Math.abs(mid[0] - CX) > 60 ? Math.sign(mid[0] - CX) * 20 : 0);
+          const ly = up ? mid[1] - 44 - am * 1.6 : mid[1] + 70 + am * 1.6;
+          text((legs[i] || '') + (cur.am[i] ? '  ' + cur.am[i] + unit : ''), lx, ly, 30, 700, INK, 'center', 760);
+          const prevAm = cur.am[(i - 1 + n) % n], cnt = cur.am[i];
+          for (let j = 0; j < cnt; j++) {
+            const w = (j / cnt + ph) % 1, q = at(th0 + .2 + w * (span - .4)), extra = j >= prevAm && prevAm > 0;
+            g.globalAlpha = Math.min(1, w * 9, (1 - w) * 9);
+            scIcon(g, icon, q[0], q[1], 44, col(extra ? 'red' : 'hi', .95), col('bg', 1));
+          }
+          g.globalAlpha = 1;
+        });
+        g.font = `700 34px ${FONT}`;
+        ND.forEach((nm, i) => {
+          const q = at(Math.PI + i * span), w = Math.max(190, g.measureText(nm).width + 56);
+          box(q[0] - w / 2, q[1] - 46, w, 92, 16); g.fillStyle = col('bg', 1); g.fill(); box(q[0] - w / 2, q[1] - 46, w, 92, 16); g.fillStyle = PANEL; g.fill(); g.strokeStyle = col('ink', .5); g.lineWidth = 3; g.stroke();
+          text(nm, q[0], q[1] + 12, 34, 700, INK, 'center');
+        });
+        if (cur.lab) { g.globalAlpha = ease((t - ts - 200) / 700); text(cur.lab, CX, CY + 2, 40, 800, col('hi', 1), 'center', RX * 1.2); g.globalAlpha = 1; }
+        if (spec.extra && ND.some((_, i) => cur.am[i] > cur.am[(i - 1 + n) % n] && cur.am[(i - 1 + n) % n] > 0)) { scIcon(g, icon, CX - 70, CY + 52, 30, col('red', .95), col('bg', 1)); text(String(spec.extra), CX - 44, CY + 62, 26, 600, col('red', 1)); }
+      }
+    };
+  },
+
+  /* 14 띠 비율: 사람들이 띠 사이를 건너가고, 시기마다 띠의 폭이 달라진다 */
+  strata(E) {
+    const { g, spec, N, col, text, ease, lerp, INK, MUTE } = E;
+    const B = scArr(spec.bands).filter(b => b && (b.id != null || b.name != null)).slice(0, 6).map((b, i) => ({ name: String(b.name == null ? b.id : b.name), c: N[b.color] ? b.color : SC_PAL[i % SC_PAL.length] }));
+    if (B.length < 2) throw new Error('bands');
+    const P = clamp(Math.round(+spec.total || 100), 20, 400), rows = P <= 60 ? 4 : P <= 160 ? 5 : P <= 280 ? 7 : 8, cols = Math.ceil(P / rows), cell = Math.min(1620 / cols, 360 / rows);
+    const GX = 960 - cols * cell / 2, GY = 300;
+    const slotXY = k => [GX + Math.floor(k / rows) * cell + cell / 2, GY + (k % rows) * cell + cell / 2];
+    const band = [], slot = [], cnts = [], moved = [];
+    spec.steps.forEach((s, si) => {
+      const c = s.shares ? scShare(B.map((_, i) => scArr(s.shares)[i]), P) : si ? cnts[si - 1].slice() : scShare(B.map(() => 1), P);
+      let bd;
+      if (!si) { bd = []; c.forEach((n, bi) => { for (let j = 0; j < n; j++) bd.push(bi); }); }
+      else {
+        bd = band[si - 1].slice(); const have = B.map((_, bi) => bd.filter(v => v === bi).length), pool = [];
+        B.forEach((_, bi) => { let ex = have[bi] - c[bi]; for (let p = P - 1; p >= 0 && ex > 0; p--) if (bd[p] === bi) { pool.push(p); bd[p] = -1; ex--; } });
+        B.forEach((_, bi) => { let need = c[bi] - (have[bi] - Math.max(0, have[bi] - c[bi])); while (need-- > 0 && pool.length) bd[pool.shift()] = bi; });
+      }
+      const ord = bd.map((_, p) => p).sort((a, b) => bd[a] - bd[b] || (si ? slot[si - 1][a] - slot[si - 1][b] : a - b)), sl = []; ord.forEach((p, k) => { sl[p] = k; });
+      band.push(bd); slot.push(sl); cnts.push(c); moved.push(si ? bd.map((v, p) => v !== band[si - 1][p]) : bd.map(() => false));
+    });
+    const tw = scTw(); let cur = 0, old = 0, ts = 0;
+    return {
+      go(s, i, prev, now) { cur = i; old = prev >= 0 ? prev : i; ts = now; B.forEach((_, bi) => tw.set('c' + bi, cnts[i][bi] / P * 100, now, 1300, 300)); },
+      settle() {},
+      draw(t) {
+        const fwd = cur === old + 1, mv = fwd ? moved[cur] : null, tick = spec.steps[cur].ticket, late = [];
+        const one = (p, top) => {
+          const a = slotXY(slot[old][p]), b = slotXY(slot[cur][p]), m = mv && mv[p], w = ease((t - ts - (m ? 500 + (p % 17) * 60 : 200)) / (m ? 1500 : 900));
+          if (m && !top) { late.push(p); return; }
+          const x = lerp(a[0], b[0], w), y = lerp(a[1], b[1], w) - (m ? Math.sin(Math.PI * w) * 70 : 0), bi = w < .5 ? band[old][p] : band[cur][p];
+          scIcon(g, P > 200 ? 'dot' : 'person', x, y, cell * .82, col(B[bi].c, 1), col('bg', 1));
+          if (m && tick && w > 0 && w < 1) scIcon(g, 'doc', x + cell * .34, y - cell * .5, cell * .5, col('bg', 1), col('hi', 1));
+        };
+        for (let p = 0; p < P; p++) one(p, false);
+        late.forEach(p => one(p, true));
+        let k0 = 0;
+        B.forEach((b, bi) => {
+          const n0 = lerp(cnts[old][bi], cnts[cur][bi], ease((t - ts - 300) / 1300)), xa = GX + k0 / rows * cell, xb = GX + (k0 + n0) / rows * cell; k0 += n0;
+          if (xb - xa < 4) return;
+          g.strokeStyle = col(b.c, 1); g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(xa + 8, GY - 22); g.lineTo(xb - 8, GY - 22); g.stroke();
+          const cx = (xa + xb) / 2, pct = Math.round(tw.get('c' + bi, t));
+          text(pct + '%', cx, GY - 44, 46, 800, col(b.c, 1), 'center', Math.max(60, xb - xa)); text(b.name, cx, GY + rows * cell + 50, 30, 700, INK, 'center', Math.max(70, xb - xa + 30));
+        });
+        const lab = spec.steps[cur].label; if (lab) { g.globalAlpha = ease((t - ts) / 600); text(String(lab), 1810, 138, 38, 800, col('hi', 1), 'right'); g.globalAlpha = 1; }
+        if (tick && fwd) { g.globalAlpha = ease((t - ts - 300) / 600); scIcon(g, 'doc', 126, 128, 34, col('bg', 1), col('hi', 1)); text(String(tick), 152, 140, 28, 600, col('hi', 1)); g.globalAlpha = 1; }
+        else if (spec.unit) text(String(spec.unit), 110, 136, 28, 500, MUTE);
+      }
+    };
+  }
+});
+Object.assign(SCENE_KIND, {
+  /* 15 계단과 천장: 여럿이 같은 계단을 오르다 각자 정해진 칸에서 천장에 막힌다 */
+  ladder(E) {
+    const { g, spec, N, col, text, label, ease, lerp, INK, MUTE } = E;
+    const LV = scArr(spec.levels).map(String).slice(0, 24), L = LV.length;
+    const C = scArr(spec.climbers).filter(c => c && c.name != null).slice(0, 6).map((c, i) => ({ name: String(c.name), max: clamp(Math.round(scNum(c.max) ? +c.max : L), 0, L), c: N[c.color] ? c.color : SC_PAL[i % SC_PAL.length] }));
+    if (L < 2 || !C.length) throw new Error('levels');
+    const rh = 530 / L, BASE = 730, X0 = 390, lw = Math.min(330, 1420 / C.length), suf = spec.limit == null ? '까지' : String(spec.limit), fs = Math.min(26, rh * .74);
+    const yOf = v => BASE - v * rh, tw = scTw(); let to = 0, ts = 0;
+    return {
+      go(s, i, prev, now) { to = clamp(scNum(s.to) ? +s.to : 0, 0, L); ts = now; C.forEach((c, ci) => { tw.set('l' + ci, Math.min(to, c.max), now, 1500, 200 + ci * 120, 0); const blocked = to >= c.max && c.max < L && to > 0; tw.set('h' + ci, blocked ? 1 : 0, now, 500, blocked ? 1500 : 0, 0); }); },
+      settle() {},
+      draw(t) {
+        LV.forEach((nm, i) => {
+          const y = yOf(i + 1) + rh / 2, on = to === i + 1;
+          g.strokeStyle = col('ink', .1); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0 - 20, yOf(i)); g.lineTo(X0 + lw * C.length, yOf(i)); g.stroke();
+          text(nm, X0 - 40, y + fs * .36, fs, on ? 800 : 500, on ? col('hi', 1) : MUTE, 'right', 250);
+          if (spec.numbers !== false) text(String(L - i), 126, y + fs * .36, fs * .85, 500, col('ink', .4), 'left');
+        });
+        C.forEach((c, ci) => {
+          const cx = X0 + lw * (ci + .5), hw = Math.min(70, lw * .26), lv = tw.get('l' + ci, t), hit = tw.get('h' + ci, t), top = yOf(c.max);
+          g.strokeStyle = col(c.c, .55); g.lineWidth = 4; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(cx - hw, BASE); g.lineTo(cx - hw, top); g.moveTo(cx + hw, BASE); g.lineTo(cx + hw, top); g.stroke();
+          g.lineWidth = 2.5; for (let i = 1; i < c.max; i++) { g.beginPath(); g.moveTo(cx - hw, yOf(i)); g.lineTo(cx + hw, yOf(i)); g.stroke(); }
+          if (c.max < L) {
+            g.fillStyle = col('ink', .055); g.fillRect(cx - hw - 26, yOf(L), hw * 2 + 52, top - yOf(L));
+            g.strokeStyle = hit > .02 ? col('red', .5 + .5 * hit) : col('ink', .55); g.lineWidth = 7 + hit * 3; g.beginPath(); g.moveTo(cx - hw - 26, top); g.lineTo(cx + hw + 26, top); g.stroke();
+            g.fillStyle = hit > .5 ? col('red', 1) : MUTE; label(LV[c.max - 1] ? LV[c.max - 1] + suf : '', cx, top - 14, 22, 'center');
+          }
+          const ps = clamp(rh * 1.5, 40, 60), py = (lv >= 1 ? yOf(lv) + rh / 2 : lerp(BASE + 36, yOf(1) + rh / 2, lv)) + (hit > 0 && hit < 1 ? Math.sin(hit * Math.PI) * 9 : 0);
+          scIcon(g, 'person', cx, py, ps, col(c.c, 1), col('bg', 1));
+          text(c.name, cx, 150, 34, 800, col(c.c, 1), 'center', lw - 16);
+        });
+      }
+    };
+  },
+
+  /* 16 권좌 교대: 자리는 하나. 앉은 사람이 차례로 밀려나고, 자리를 받치는 기구가 바뀐다 */
+  throne(E) {
+    const { g, spec, col, text, label, box, ease, lerp, INK, MUTE, PANEL, FONT } = E;
+    const H = spec.steps.map((s, i) => ({ i, name: s.name == null ? '' : String(s.name), when: s.when == null ? '' : String(s.when), note: s.note == null ? '' : String(s.note) }));
+    const bases = []; spec.steps.forEach((s, i) => { bases.push(s.base != null ? String(s.base) : i ? bases[i - 1] : ''); });
+    if (!H.some(h => h.name)) throw new Error('steps');
+    const TX = 1230, TY = 400, tw = scTw(); let cur = 0, ts = 0, bts = -1e9;
+    const pose = r => (r === 0 ? [TX, TY, 1, 1] : r > 0 ? [TX - 330 - (r - 1) * 215, TY + 44, .62, r > 4 ? 0 : 1 - r * .17] : [TX + 520, TY, 1, 0]);
+    return {
+      go(s, i, prev, now) {
+        const first = prev < 0; if (!first && bases[i] !== bases[prev]) bts = now; cur = i; ts = now;
+        H.forEach(h => { const q = pose(i - h.i), d = h.i === i ? 420 : 0; ['x', 'y', 's', 'a'].forEach((k, j) => tw.set(k + h.i, q[j], now, 1100, d, first ? q[j] : pose(-1)[j])); });
+      },
+      settle() {},
+      draw(t) {
+        scIcon(g, 'chair', TX, TY + 60, 400, col('ink', .05), col('ink', .4));
+        if (spec.seat) text(String(spec.seat), TX, 150, 30, 700, MUTE, 'center');
+        const bp = ease((t - bts) / 900), by = 640;
+        box(TX - 290, by, 580, 92, 12); g.fillStyle = PANEL; if (bp < 1) { g.shadowColor = col('hi', .9); g.shadowBlur = 26 * (1 - bp); } g.fill(); g.shadowBlur = 0; g.strokeStyle = col('hi', 1); g.lineWidth = 4; g.stroke();
+        g.globalAlpha = bp; text(bases[cur] || '', TX, by + 60 + (1 - bp) * 14, 40, 800, col('hi', 1), 'center', 540); g.globalAlpha = 1;
+        if (spec.baseLabel) text(String(spec.baseLabel), TX, by + 128, 24, 600, MUTE, 'center');
+        const chain = []; bases.slice(0, cur + 1).forEach(b => { if (b && chain[chain.length - 1] !== b) chain.push(b); });
+        if (chain.length > 1) { text(chain.slice(0, -1).join('  →  ') + '  →', TX - 330, by + 58, 26, 500, MUTE, 'right', 760); }
+        H.slice().sort((a, b) => (a.i === cur) - (b.i === cur)).forEach(h => {
+          const a = tw.get('a' + h.i, t); if (a < .01 || !h.name) return;
+          const x = tw.get('x' + h.i, t), y = tw.get('y' + h.i, t), sc = tw.get('s' + h.i, t), w = 330 * sc, hh = 150 * sc, on = h.i === cur;
+          g.globalAlpha = a; box(x - w / 2, y - hh / 2, w, hh, 16 * sc); g.fillStyle = col('bg', 1); g.fill(); box(x - w / 2, y - hh / 2, w, hh, 16 * sc); g.fillStyle = PANEL; g.fill();
+          g.strokeStyle = on ? col('hi', 1) : col('ink', .35); g.lineWidth = on ? 5 : 2; g.stroke();
+          text(h.name, x, y + (h.when || h.note ? -2 : 16) * sc, 50 * sc, 800, INK, 'center', w - 20);
+          if (h.when || h.note) text([h.when, h.note].filter(Boolean).join(' · '), x, y + 42 * sc, 25 * sc + 3, 500, MUTE, 'center', w - 16);
+          if (!on) { g.strokeStyle = col('ink', .5); g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - w / 2 + 14, y + hh / 2 - 12); g.lineTo(x + w / 2 - 14, y - hh / 2 + 12); g.stroke(); }
+          g.globalAlpha = 1;
+        });
+        if (spec.labels && spec.labels.past && cur > 0) text(String(spec.labels.past), TX - 330, TY - 70, 24, 600, MUTE, 'center');
+      }
+    };
+  },
+
+  /* 17 늘어나는 양: 여러 양이 서로 다른 빠르기로 늘고, 그 결과로 한 사람 몫의 그릇이 달라진다 */
+  grow(E) {
+    const { g, spec, N, col, text, label, box, ease, lerp, cl, INK, MUTE } = E;
+    const S = scArr(spec.series).filter(q => q && q.name != null).slice(0, 4).map((q, i) => ({ name: String(q.name), c: N[q.color] ? q.color : SC_PAL[i % SC_PAL.length] }));
+    if (!S.length) throw new Error('series');
+    const st = spec.steps.map(s => ({ v: S.map((_, i) => Math.max(0, +scArr(s.values)[i] || 0)), b: scNum(s.bowl) ? Math.max(0, +s.bowl) : null, lab: s.label == null ? '' : String(s.label) }));
+    st.forEach((q, i) => { if (!scArr(spec.steps[i].values).length && i) q.v = st[i - 1].v.slice(); if (q.b == null && i) q.b = st[i - 1].b; });
+    const bowl = spec.bowl && st.some(q => q.b != null) ? spec.bowl : null, maxV = Math.max(1, ...st.map(q => Math.max(...q.v))), maxB = Math.max(1e-9, ...st.map(q => q.b || 0));
+    const unit = String(spec.unit || ''), BASE = 690, HH = 440, AW = bowl ? 1000 : 1560, bw = Math.min(210, AW / S.length * .62), gap = AW / S.length, AX = 190;
+    const tw = scTw(); let cur = 0, ts = 0;
+    return {
+      go(s, i, prev, now) { cur = i; ts = now; S.forEach((_, k) => tw.set('v' + k, st[i].v[k], now, 1500, 200 + k * 160, 0)); tw.set('b', st[i].b || 0, now, 1500, 700, st[i].b || 0); },
+      settle() {},
+      draw(t) {
+        g.strokeStyle = col('ink', .4); g.lineWidth = 2.5; g.beginPath(); g.moveTo(AX - 30, BASE); g.lineTo(AX + AW, BASE); g.stroke();
+        S.forEach((q, k) => {
+          const cx = AX + gap * (k + .5), v = tw.get('v' + k, t), h = v / maxV * HH, h0 = st[0].v[k] / maxV * HH;
+          g.fillStyle = col(q.c, .92); g.fillRect(cx - bw / 2, BASE - h, bw, h);
+          if (cur > 0 && h0 > 0) { g.setLineDash([9, 8]); g.strokeStyle = col('bg', .95); g.lineWidth = 3; g.beginPath(); g.moveTo(cx - bw / 2, BASE - h0); g.lineTo(cx + bw / 2, BASE - h0); g.stroke(); g.setLineDash([]); if (h0 > 44) text(st[0].lab, cx, BASE - h0 + 30, 22, 600, col('bg', .95), 'center', bw - 8); }
+          text(scFmt(v) + unit, cx, BASE - h - 18, 44, 800, col(q.c, 1), 'center', gap - 10);
+          if (cur > 0 && st[0].v[k] > 0) { const m = st[cur].v[k] / st[0].v[k]; g.globalAlpha = ease((t - ts - 1500) / 600); g.fillStyle = INK; label('×' + (Math.round(m * 10) / 10), cx, BASE - h - 70, 32, 'center'); g.globalAlpha = 1; }
+          text(q.name, cx, BASE + 46, 30, 700, INK, 'center', gap - 12);
+        });
+        if (bowl) {
+          const cx = 1520, top = 380, rw = 230, rd = 250, b = tw.get('b', t), f = cl(b / maxB), c = N[bowl.color] ? bowl.color : 'hi';
+          const path = () => { g.beginPath(); g.moveTo(cx - rw, top); g.bezierCurveTo(cx - rw * .86, top + rd * 1.12, cx + rw * .86, top + rd * 1.12, cx + rw, top); g.closePath(); };
+          g.save(); path(); g.clip(); g.fillStyle = col('ink', .06); g.fillRect(cx - rw, top, rw * 2, rd); g.fillStyle = col(c, .9); g.fillRect(cx - rw, top + rd * .84 * (1 - f), rw * 2, rd); g.restore();
+          if (f > .9) { g.fillStyle = col(c, .9); g.beginPath(); g.ellipse(cx, top, rw * .9, 46 * (f - .9) * 10, 0, Math.PI, 0); g.fill(); }
+          path(); g.strokeStyle = col('ink', .75); g.lineWidth = 5; g.lineJoin = 'round'; g.stroke();
+          g.strokeStyle = col('ink', .75); g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 80, top + rd * .84 + 4); g.lineTo(cx + 80, top + rd * .84 + 4); g.stroke();
+          text(String(bowl.name || ''), cx, top - 96, 30, 700, INK, 'center', 520);
+          text((Math.round(b * 100) / 100).toLocaleString('en-US') + String(bowl.unit || ''), cx, BASE + 46, 44, 800, col(c, 1), 'center');
+          if (cur > 0 && st[0].b > 0) { const d = Math.round((st[cur].b / st[0].b - 1) * 100); g.globalAlpha = ease((t - ts - 2000) / 600); g.fillStyle = col(d < 0 ? 'red' : 'teal', 1); label((d < 0 ? '▼ ' : '▲ ') + Math.abs(d) + '%', cx + rw + 16, top + 40, 34, 'left'); g.globalAlpha = 1; }
+        }
+        if (st[cur].lab) { g.globalAlpha = ease((t - ts) / 600); text(st[cur].lab, 1810, 138, 38, 800, col('hi', 1), 'right'); g.globalAlpha = 1; }
+        if (spec.note) text(String(spec.note), 110, 136, 26, 500, MUTE);
+      }
+    };
+  },
+
+  /* 18 물줄기 합류: 갈라져 흐르던 줄기들이 한곳에서 만나고, 다시 갈라지기도 한다 */
+  streams(E) {
+    const { g, spec, N, col, text, label, box, disc, ease, lerp, cl, INK, MUTE } = E;
+    const S = scArr(spec.streams).filter(q => q && q.id != null).slice(0, 8).map((q, i) => ({ id: String(q.id), name: String(q.name == null ? q.id : q.name), c: N[q.color] ? q.color : SC_PAL[i % SC_PAL.length] }));
+    const n = spec.steps.length, m = S.length;
+    if (m < 2 || n < 2) throw new Error('streams');
+    const XL = 400, XR = 1740, X = c => XL + c * (XR - XL) / (n - 1), lane = i => (m === 1 ? 450 : 215 + i * (470 / (m - 1))), TH = Math.min(20, 300 / m);
+    const idx = id => S.findIndex(q => q.id === String(id));
+    let groups = []; const Y = [], NODES = [];
+    spec.steps.forEach((s, c) => {
+      scArr(s.part).forEach(id => { const k = idx(id); groups = groups.map(gr => Object.assign({}, gr, { ids: gr.ids.filter(v => v !== k) })).filter(gr => gr.ids.length > 1); });
+      scArr(s.join).forEach(j => {
+        if (!j) return; const ids = scArr(j.ids).map(idx).filter(v => v >= 0); if (ids.length < 2) return;
+        groups = groups.map(gr => Object.assign({}, gr, { ids: gr.ids.filter(v => !ids.includes(v)) })).filter(gr => gr.ids.length > 1);
+        const gr = { ids: ids.slice().sort((a, b) => a - b), name: j.name == null ? '' : String(j.name), when: j.when == null ? '' : String(j.when), c }; groups.push(gr);
+      });
+      const y = S.map((_, i) => lane(i));
+      groups.forEach(gr => { const cy = gr.ids.reduce((a, v) => a + lane(v), 0) / gr.ids.length; gr.ids.forEach((v, k) => { y[v] = cy + (k - (gr.ids.length - 1) / 2) * TH; }); if (gr.c === c) NODES.push({ c, y: cy, k: gr.ids.length, name: gr.name, when: gr.when }); });
+      Y.push(y);
+    });
+    const yAt = (i, x) => { const f = cl((x - XL) / (XR - XL)) * (n - 1), c = Math.min(n - 2, Math.floor(f)), w = f - c, e = w * w * (3 - 2 * w); return lerp(Y[c][i], Y[c + 1][i], e); };
+    const rnd = scRand(5), seeds = S.map(() => Array.from({ length: 5 }, () => rnd()));
+    let cur = 0, old = 0, ts = 0;
+    return {
+      go(s, i, prev, now) { cur = i; old = prev >= 0 && prev < i ? prev : i; ts = now; },
+      settle() {},
+      draw(t) {
+        const p = cur > old ? ease((t - ts - 200) / 1700) : 1, xe = lerp(X(old), X(cur), p) + (cur === n - 1 && p >= 1 ? 60 : 0);
+        S.forEach((q, i) => {
+          g.strokeStyle = col(q.c, .9); g.lineWidth = TH - 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(XL - 60, Y[0][i]);
+          for (let x = XL; x < xe; x += 12) g.lineTo(x, yAt(i, x)); g.lineTo(xe, yAt(i, xe)); g.stroke();
+          g.fillStyle = col('bg', .85); seeds[i].forEach(sd => { const x = XL - 60 + ((t * .00007 + sd) % 1) * (xe - XL + 60); disc(x, x < XL ? Y[0][i] : yAt(i, x), TH * .16); g.fill(); });
+          text(q.name, XL - 84, Y[0][i] + 11, 30, 700, col(q.c, 1), 'right', 290);
+        });
+        spec.steps.forEach((s, c) => { if (c > cur || !s.label) return; g.globalAlpha = c === cur ? ease((t - ts) / 700) : 1; text(String(s.label), X(c), 140, 26, c === cur ? 800 : 500, c === cur ? col('hi', 1) : MUTE, c === n - 1 ? 'right' : c ? 'center' : 'left'); g.globalAlpha = 1; });
+        NODES.forEach(nd => {
+          if (nd.c > cur) return; const a = nd.c === cur && cur > old ? ease((t - ts - 1500) / 600) : 1; if (a <= 0) return;
+          const x = X(nd.c), hh = nd.k * TH / 2 + 12; g.globalAlpha = a;
+          box(x - 20, nd.y - hh, 40, hh * 2, 20); g.strokeStyle = INK; g.lineWidth = 3.5; g.stroke();
+          const up = nd.y > 300; g.fillStyle = INK; label(nd.name, x, up ? nd.y - hh - 20 - (nd.when ? 0 : 0) : nd.y + hh + 40, 32, x > XR - 120 ? 'right' : 'center');
+          if (nd.when) { g.fillStyle = MUTE; label(nd.when, x, up ? nd.y - hh - 58 : nd.y + hh + 74, 24, x > XR - 120 ? 'right' : 'center'); }
+          g.globalAlpha = 1;
+        });
+      }
+    };
+  },
+
+  /* 19 쌓이는 상자: 시기마다 상자에 든 것이 바뀌고 쌓이는 높이가 달라진다 */
+  stack(E) {
+    const { g, spec, N, col, text, label, ease, lerp, cl, INK, MUTE } = E;
+    const n = spec.steps.length;
+    const COLS = spec.steps.map((s, si) => { const list = []; scArr(s.boxes).forEach((b, bi) => { if (!b) return; const k = clamp(Math.round(+b.n || 1), 1, 30); for (let j = 0; j < k; j++) list.push({ name: String(b.name == null ? '' : b.name), c: N[b.color] ? b.color : SC_PAL[bi % SC_PAL.length], mid: j === Math.floor((k - 1) / 2), k }); }); return { list, lab: s.label == null ? '' : String(s.label), val: s.value == null ? '' : String(s.value) }; });
+    const maxN = Math.max(1, ...COLS.map(c => c.list.length)), BASE = 660, bh = Math.min(70, 470 / maxN), gapX = 1560 / n, bw = Math.min(300, gapX * .72);
+    if (!COLS.some(c => c.list.length)) throw new Error('boxes');
+    let cur = 0, old = 0, ts = 0;
+    return {
+      go(s, i, prev, now) { cur = i; old = prev >= 0 && prev < i ? prev : i; ts = now; },
+      settle() {},
+      draw(t) {
+        g.strokeStyle = col('ink', .45); g.lineWidth = 3; g.beginPath(); g.moveTo(150, BASE); g.lineTo(1770, BASE); g.stroke();
+        COLS.forEach((c, ci) => {
+          if (ci > cur) return; const cx = 180 + gapX * (ci + .5), fresh = ci > old, on = ci === cur;
+          c.list.forEach((b, j) => {
+            const p = fresh ? ease((t - ts - 300 - (ci - old - 1) * 500 - j * 150) / 650) : 1; if (p <= 0) return;
+            const y = BASE - (j + .5) * bh - (1 - p) * 420;
+            g.globalAlpha = Math.min(1, p * 2) * (on ? 1 : .6);
+            g.fillStyle = col(b.c, .92); g.fillRect(cx - bw / 2, y - bh / 2 + 2, bw, bh - 4); g.strokeStyle = col('bg', .28); g.lineWidth = 2; for (let r = 1; r < 8; r++) { const rx = cx - bw / 2 + bw * r / 8; g.beginPath(); g.moveTo(rx, y - bh / 2 + 7); g.lineTo(rx, y + bh / 2 - 7); g.stroke(); }
+          });
+          g.globalAlpha = 1;
+          const done = fresh ? ease((t - ts - 300 - (ci - old - 1) * 500 - c.list.length * 150 - 300) / 600) : 1;
+          let j0 = 0; while (j0 < c.list.length) { const b = c.list[j0], y = BASE - (j0 + b.k / 2) * bh; g.globalAlpha = done * (on ? 1 : .7); g.fillStyle = INK; if (b.name) label(b.name, cx, y + 11, Math.min(32, Math.max(20, bh * b.k * .5)), 'center'); j0 += b.k; }
+          g.globalAlpha = on ? 1 : .7;
+          text(c.lab, cx, BASE + 48, 30, on ? 800 : 600, on ? col('hi', 1) : INK, 'center', gapX - 12);
+          if (c.val) { g.globalAlpha *= done; text(c.val, cx, BASE + 88, 26, 600, MUTE, 'center', gapX - 12); }
+          g.globalAlpha = 1;
+        });
+        if (spec.unit) text(String(spec.unit), 110, 136, 28, 500, MUTE);
+      }
+    };
+  }
+});
+Object.assign(SCENE_KIND, {
+  /* 20 저울: 양쪽 접시에 근거가 하나씩 올라가고 저울이 기운다 */
+  scale(E) {
+    const { g, spec, items, N, col, text, label, box, ease, lerp, INK, MUTE, PANEL } = E;
+    const side = k => { const o = spec[k] || {}; return { name: String(o.name == null ? '' : o.name), c: N[o.color] ? o.color : k === 'left' ? 'red' : 'blue' }; };
+    const SD = [side('left'), side('right')], W = items.filter(it => it.name != null).map(it => Object.assign(it, { sd: it.side === 'right' ? 1 : 0, w: +it.w > 0 ? +it.w : 1 }));
+    if (!W.length) throw new Error('add');
+    const PX = 960, PY = 205, HL = 520, STR = 300, tw = scTw(); let ts = 0;
+    const sums = step => [0, 1].map(k => W.filter(w => w.sd === k && w.si <= step).reduce((a, w) => a + w.w, 0));
+    return {
+      go(s, i, prev, now) { ts = now; const q = sums(i), th = q[0] + q[1] ? clamp((q[1] - q[0]) / Math.max(q[0], q[1], 1) * .2, -.2, .2) : 0; tw.set('th', th, now, 1500, prev < i && prev >= 0 ? 900 : 0, 0); },
+      settle() {},
+      draw(t) {
+        const step = E.step(), th = tw.get('th', t), ex = Math.cos(th) * HL, ey = Math.sin(th) * HL;
+        g.strokeStyle = col('ink', .75); g.lineCap = 'round'; g.lineWidth = 12; g.beginPath(); g.moveTo(PX, PY); g.lineTo(PX, 742); g.stroke();
+        g.lineWidth = 12; g.beginPath(); g.moveTo(PX - 150, 748); g.lineTo(PX + 150, 748); g.stroke();
+        g.lineWidth = 10; g.beginPath(); g.moveTo(PX - ex, PY - ey); g.lineTo(PX + ex, PY + ey); g.stroke();
+        g.fillStyle = col('hi', 1); g.beginPath(); g.arc(PX, PY, 17, 0, 6.2832); g.fill();
+        [0, 1].forEach(k => {
+          const x = PX + (k ? ex : -ex), y0 = PY + (k ? ey : -ey), py = y0 + STR, hw = 190;
+          g.strokeStyle = col('ink', .5); g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y0); g.lineTo(x - hw, py); g.moveTo(x, y0); g.lineTo(x + hw, py); g.stroke();
+          g.strokeStyle = col(SD[k].c, 1); g.lineWidth = 9; g.beginPath(); g.moveTo(x - hw - 16, py); g.lineTo(x + hw + 16, py); g.stroke();
+          let n = 0;
+          W.filter(w => w.sd === k && w.si <= step).slice(0, 4).forEach(w => {
+            const p = ease((t - w.t0) / 700); if (p <= 0) return; const hh = 50, by = py - 8 - (n + 1) * (hh + 6) - (1 - p) * 160; n++;
+            g.globalAlpha = Math.min(1, p * 1.6); box(x - hw + 8, by, hw * 2 - 16, hh, 10); g.fillStyle = col('bg', 1); g.fill(); g.fillStyle = col(SD[k].c, .16); g.fill(); box(x - hw + 8, by, hw * 2 - 16, hh, 10); g.strokeStyle = col(SD[k].c, .9); g.lineWidth = 2.5; g.stroke();
+            text(String(w.name), x, by + 35, 27, 700, INK, 'center', hw * 2 - 36); g.globalAlpha = 1;
+          });
+          text(SD[k].name, x, py + 64, 42, 800, col(SD[k].c, 1), 'center', 460);
+        });
+        if (spec.question) text(String(spec.question), PX, 142, 30, 600, MUTE, 'center', 900);
+      }
+    };
+  },
+
+  /* 21 줄다리기: 두 세력 사이에서 매듭이 단계마다 이쪽저쪽으로 끌려간다 */
+  tug(E) {
+    const { g, spec, N, col, text, label, disc, ease, lerp, INK, MUTE } = E;
+    const side = k => { const o = spec[k] || {}; return { name: String(o.name == null ? '' : o.name), c: N[o.color] ? o.color : k === 'left' ? 'purple' : 'teal' }; };
+    const SD = [side('left'), side('right')], st = spec.steps.map((s, i) => ({ pos: clamp(scNum(s.pos) ? +s.pos : 0, -100, 100), lab: s.label == null ? '' : String(s.label) }));
+    const Y = 380, X = p => 960 + p * 4.6, tw = scTw(); let cur = 0, ts = 0;
+    return {
+      go(s, i, prev, now) { cur = i; ts = now; tw.set('p', st[i].pos, now, 1500, 200, st[i].pos); },
+      settle() {},
+      draw(t) {
+        const p = tw.get('p', t), kx = X(p), sh = kx - 960, pull = Math.sin(t * .009) * 3;
+        g.setLineDash([10, 10]); g.strokeStyle = col('ink', .35); g.lineWidth = 2.5; g.beginPath(); g.moveTo(960, Y - 120); g.lineTo(960, Y + 190); g.stroke(); g.setLineDash([]);
+        text(String((spec.labels || {}).center || '균형'), 960, Y - 134, 22, 500, MUTE, 'center');
+        g.strokeStyle = col('ink', .8); g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(250 + sh + pull, Y); g.lineTo(1670 + sh + pull, Y); g.stroke();
+        [0, 1].forEach(k => { for (let j = 0; j < 3; j++) { const x = (k ? 1420 + j * 95 : 500 - j * 95) + sh + pull; scIcon(g, 'person', x, Y - 34, 76, col(SD[k].c, 1), col('bg', 1)); } text(SD[k].name, (k ? 1515 : 405) + sh * .35, Y - 108, 44, 800, col(SD[k].c, 1), 'center', 420); });
+        g.fillStyle = col('hi', 1); g.beginPath(); g.moveTo(kx + pull, Y + 8); g.lineTo(kx + pull - 22, Y + 62); g.lineTo(kx + pull + 22, Y + 62); g.closePath(); g.fill(); disc(kx + pull, Y, 15); g.fill();
+        const TY = 590; g.strokeStyle = col('ink', .25); g.lineWidth = 2; g.beginPath(); g.moveTo(X(100), TY); g.lineTo(X(-100), TY); g.stroke();
+        st.forEach((q, i) => {
+          if (i > cur) return; const on = i === cur, x = X(q.pos), a = on ? ease((t - ts - 900) / 700) : 1, row = TY + 42 + (i % 4) * 38;
+          g.globalAlpha = a * (on ? 1 : .6); g.fillStyle = col(on ? 'hi' : 'ink', on ? 1 : .55); disc(x, TY, on ? 10 : 7); g.fill();
+          if (on) { if (q.lab) { g.fillStyle = col('hi', 1); label(q.lab, clamp(x, 400, 1520), Y + 112, 34, 'center'); } }
+          else { g.strokeStyle = col('ink', .4); g.lineWidth = 2; g.beginPath(); g.moveTo(x, TY); g.lineTo(x, row - 24); g.stroke(); if (q.lab) { g.fillStyle = MUTE; label(q.lab, clamp(x, 330, 1590), row, 24, 'center'); } }
+          g.globalAlpha = 1;
+        });
+      }
+    };
+  },
+
+  /* 22 계보: 뿌리에서 가지가 갈라져 나온다 (왕위 계승, 붕당 분화, 학파) */
+  tree(E) {
+    const { g, spec, items, N, col, text, box, ease, lerp, cl, INK, MUTE, PANEL } = E;
+    const ND = {}, list = items.filter(it => it.id != null && it.type !== 'link').slice(0, 40);
+    list.forEach(it => { it.id = String(it.id); it.name = String(it.name == null ? it.id : it.name); ND[it.id] = it; });
+    if (!list.length) throw new Error('nodes');
+    const kids = {}; list.forEach(n => { const p = n.parent != null && ND[String(n.parent)] && String(n.parent) !== n.id ? String(n.parent) : null; n.par = p; if (p) (kids[p] = kids[p] || []).push(n); });
+    let leaf = 0, maxD = 0; const seen = new Set();
+    const place = (n, d) => { if (seen.has(n.id)) return; seen.add(n.id); n.d = d; maxD = Math.max(maxD, d); const ch = kids[n.id] || []; if (!ch.length) n.u = leaf++; else { ch.forEach(c => place(c, d + 1)); const us = ch.filter(c => c.u != null); n.u = us.length ? (us[0].u + us[us.length - 1].u) / 2 : leaf++; } };
+    list.filter(n => !n.par).forEach(r => place(r, 0)); list.forEach(n => { if (n.u == null) place(n, 0); });
+    const right = spec.dir === 'right', dn = Math.max(1, maxD);
+    list.forEach(n => {
+      if (right) { const sx = Math.min(480, 1440 / dn), sy = Math.min(120, 590 / leaf); n.w = Math.min(300, sx - 70); n.h = Math.min(74, sy - 12); n.px = 960 - dn * sx / 2 + n.d * sx; n.py = 455 + (n.u - (leaf - 1) / 2) * sy; }
+      else { const sx = Math.min(330, 1680 / leaf), sy = Math.min(180, 520 / dn); n.w = Math.min(280, sx - 22); n.h = 72; n.px = 960 + (n.u - (leaf - 1) / 2) * sx; n.py = (maxD ? 455 - dn * sy / 2 : 455) + n.d * sy; }
+    });
+    let foc = null;
+    return {
+      go(s) { foc = scFocus(s); },
+      settle() {},
+      draw(t) {
+        const step = E.step();
+        list.forEach(n => {
+          const pa = n.par && ND[n.par]; if (!pa || n.si > step || pa.si > step) return;
+          const p = ease((t - n.t0 + 250) / 800); if (p <= 0) return;
+          const pts = right ? [[pa.px + pa.w / 2, pa.py], [(pa.px + pa.w / 2 + n.px - n.w / 2) / 2, pa.py], [(pa.px + pa.w / 2 + n.px - n.w / 2) / 2, n.py], [n.px - n.w / 2, n.py]]
+            : [[pa.px, pa.py + pa.h / 2], [pa.px, (pa.py + pa.h / 2 + n.py - n.h / 2) / 2], [n.px, (pa.py + pa.h / 2 + n.py - n.h / 2) / 2], [n.px, n.py - n.h / 2]];
+          const seg = [0, 1, 2].map(i => Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])), tot = seg[0] + seg[1] + seg[2] || 1; let left = p * tot;
+          const on = foc && foc.includes(n.id) && foc.includes(pa.id);
+          g.globalAlpha = foc && !on ? .2 : 1; g.strokeStyle = on ? col('hi', 1) : col('ink', .5); g.lineWidth = on ? 5 : 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 0; i < 3 && left > 0; i++) { const w = cl(left / (seg[i] || 1)); g.lineTo(lerp(pts[i][0], pts[i + 1][0], w), lerp(pts[i][1], pts[i + 1][1], w)); left -= seg[i]; }
+          g.stroke(); g.globalAlpha = 1;
+        });
+        list.forEach(n => {
+          if (n.si > step) return; const p = ease((t - n.t0) / 600); if (p <= 0) return; const on = foc && foc.includes(n.id), fs = Math.min(32, n.h * .44);
+          g.globalAlpha = p * (foc && !on ? .28 : 1); box(n.px - n.w / 2, n.py - n.h / 2, n.w, n.h, 14); g.fillStyle = PANEL; g.fill();
+          g.strokeStyle = col(on ? 'hi' : (N[n.color] ? n.color : 'blue'), 1); g.lineWidth = on ? 5 : 3.5; g.stroke();
+          text(n.name, n.px, n.py + fs * .36 - (n.note ? fs * .32 : 0), fs, 700, INK, 'center', n.w - 18); if (n.note) text(String(n.note), n.px, n.py + n.h / 2 - 9, Math.min(20, fs * .66), 400, MUTE, 'center', n.w - 14);
+          g.globalAlpha = 1;
+        });
+      }
+    };
+  },
+
+  /* 23 피라미드: 층이 하나씩 쌓이며 위아래 구조가 드러난다 */
+  pyramid(E) {
+    const { g, spec, N, col, text, label, ease, lerp, INK, MUTE } = E;
+    const LY = scArr(spec.layers).filter(l => l && l.name != null).slice(0, 7).map((l, i) => ({ name: String(l.name), note: l.note == null ? '' : String(l.note), val: l.value == null ? '' : String(l.value), c: N[l.color] ? l.color : SC_PAL[i % SC_PAL.length] }));
+    const n = LY.length; if (n < 2) throw new Error('layers');
+    const CX = 720, TOP = 175, BOT = 745, HW = 520, lh = (BOT - TOP) / n, fromTop = spec.order === 'top';
+    const hwAt = y => (y - TOP) / (BOT - TOP) * HW * .88 + HW * .12;
+    const vis = spec.steps.map((s, si) => { const sh = s.show; if (Array.isArray(sh)) return LY.map((_, i) => sh.map(Number).includes(i)); const k = scNum(sh) ? clamp(Math.round(+sh), 0, n) : n; return LY.map((_, i) => (fromTop ? i < k : i >= n - k)); });
+    const tw = scTw(); let foc = null;
+    return {
+      go(s, i, prev, now) { foc = Array.isArray(s.focus) && s.focus.length ? s.focus.map(Number) : null; let c = 0; const ord = LY.map((_, k) => (fromTop ? k : n - 1 - k)); ord.forEach(k => { const fresh = vis[i][k] && !(prev >= 0 && vis[prev][k]); tw.set('v' + k, vis[i][k] ? 1 : 0, now, 800, fresh ? 250 + (c++) * 320 : 0, 0); }); },
+      settle() {},
+      draw(t) {
+        LY.forEach((l, i) => {
+          const p = tw.get('v' + i, t); if (p <= .005) return; const y0 = TOP + i * lh, y1 = y0 + lh - 6, dy = (1 - p) * (fromTop ? -40 : 40), a = p * (foc && !foc.includes(i) ? .28 : 1);
+          g.globalAlpha = a; g.beginPath(); g.moveTo(CX - hwAt(y0), y0 + dy); g.lineTo(CX + hwAt(y0), y0 + dy); g.lineTo(CX + hwAt(y1), y1 + dy); g.lineTo(CX - hwAt(y1), y1 + dy); g.closePath(); g.fillStyle = col(l.c, .9); g.fill();
+          const my = (y0 + y1) / 2 + dy, fs = Math.min(40, lh * .42); g.fillStyle = INK; label(l.name, CX, my + fs * .36, fs, 'center');
+          const ex = CX + hwAt(my - dy) + 14; g.strokeStyle = col(l.c, .8); g.lineWidth = 2.5; g.beginPath(); g.moveTo(ex, my); g.lineTo(1290, my); g.stroke();
+          if (l.val) text(l.val, 1310, my + (l.note ? -4 : 12), Math.min(38, lh * .4), 800, col(l.c, 1), 'left', 480);
+          if (l.note) text(l.note, 1310, my + (l.val ? 30 : 10), Math.min(26, lh * .3), 500, l.val ? MUTE : INK, 'left', 500);
+          g.globalAlpha = 1;
+        });
+        if (spec.unit) text(String(spec.unit), 110, 136, 28, 500, MUTE);
+      }
+    };
+  },
+
+  /* 24 큰 숫자: 숫자가 올라가며 멈춘다. 단계마다 값이 바뀌거나 새 숫자가 더해진다 */
+  counter(E) {
+    const { g, spec, N, col, text, box, ease, INK, MUTE, PANEL } = E;
+    const IT = scArr(spec.items).filter(q => q && q.name != null).slice(0, 4).map((q, i) => ({ name: String(q.name), unit: q.unit == null ? '' : String(q.unit), pre: q.prefix == null ? '' : String(q.prefix), note: q.note == null ? '' : String(q.note), dec: clamp(Math.round(+q.decimals || 0), 0, 3), c: N[q.color] ? q.color : SC_PAL[i % SC_PAL.length] }));
+    const n = IT.length; if (!n) throw new Error('items');
+    const V = []; spec.steps.forEach((s, si) => { const a = scArr(s.values); V.push(IT.map((_, i) => (scNum(a[i]) ? +a[i] : si ? V[si - 1][i] : null))); });
+    const cw = Math.min(760, 1660 / n), fs = n === 1 ? 190 : n === 2 ? 150 : n === 3 ? 112 : 88, tw = scTw(); let cur = 0, ts = 0;
+    return {
+      go(s, i, prev, now) { cur = i; ts = now; IT.forEach((_, k) => { const v = V[i][k]; tw.set('v' + k, v == null ? 0 : v, now, 1900, 250 + k * 220, prev >= 0 && V[prev][k] != null ? V[prev][k] : 0); tw.set('a' + k, v == null ? 0 : 1, now, 600, v == null ? 0 : k * 220, 0); }); },
+      settle() {},
+      draw(t) {
+        IT.forEach((q, k) => {
+          const a = tw.get('a' + k, t); if (a < .01) return; const cx = 960 + (k - (n - 1) / 2) * cw, v = tw.get('v' + k, t), y = 470 + (1 - a) * 26;
+          g.globalAlpha = a; box(cx - cw / 2 + 16, 215, cw - 32, 480, 22); g.fillStyle = PANEL; g.fill(); g.strokeStyle = col(q.c, .5); g.lineWidth = 2.5; g.stroke();
+          text(q.name, cx, 290, n > 2 ? 30 : 36, 700, INK, 'center', cw - 70);
+          const num = q.pre + v.toLocaleString('en-US', { minimumFractionDigits: q.dec, maximumFractionDigits: q.dec });
+          const fin = q.pre + (V[cur][k] == null ? 0 : V[cur][k]).toLocaleString('en-US', { minimumFractionDigits: q.dec, maximumFractionDigits: q.dec });
+          g.font = `800 ${fs}px ${E.FONT}`; const full = g.measureText(fin).width + (q.unit ? fs * .42 * q.unit.length + 10 : 0), f2 = fs * Math.min(1, (cw - 84) / full);
+          g.font = `800 ${f2}px ${E.FONT}`; const nw = g.measureText(fin).width, uw = q.unit ? f2 * .42 * q.unit.length + 10 : 0, x0 = cx - (nw + uw) / 2;
+          text(num, x0 + nw, y + f2 * .34, f2, 800, col(q.c, 1), 'right'); if (q.unit) text(q.unit, x0 + nw + 10, y + f2 * .34, f2 * .4, 700, col(q.c, 1), 'left');
+          if (q.note) text(q.note, cx, 640, n > 2 ? 24 : 28, 500, MUTE, 'center', cw - 70);
+          g.globalAlpha = 1;
+        });
+        const lab = spec.steps[cur].label; if (lab) { g.globalAlpha = ease((t - ts) / 600); text(String(lab), 1810, 150, 38, 800, col('hi', 1), 'right'); g.globalAlpha = 1; }
+      }
+    };
+  },
+
+  /* 25 꺾은선: 선이 스스로 그려지며 나아가고, 고비마다 표시가 붙는다 */
+  curve(E) {
+    const { g, spec, items, N, col, text, label, disc, ease, lerp, cl, INK, MUTE } = E;
+    const S = scArr(spec.series).filter(q => q && scArr(q.points).length > 1).slice(0, 4).map((q, i) => ({ name: String(q.name == null ? '' : q.name), c: N[q.color] ? q.color : SC_PAL[i % SC_PAL.length], pts: scArr(q.points).filter(p => Array.isArray(p) && scNum(p[0]) && scNum(p[1])).map(p => [+p[0], +p[1]]).sort((a, b) => a[0] - b[0]) })).filter(q => q.pts.length > 1);
+    if (!S.length) throw new Error('series');
+    const xs = S.flatMap(q => q.pts.map(p => p[0])), ys = S.flatMap(q => q.pts.map(p => p[1])), x0 = Math.min(...xs), x1 = Math.max(...xs), yLo = spec.zero === false ? Math.min(...ys) : Math.min(0, ...ys), yHi0 = Math.max(...ys);
+    const stepv = (() => { const r = (yHi0 - yLo) / 4 || 1, m = Math.pow(10, Math.floor(Math.log10(r))), f = r / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * m; })(), yHi = yLo + Math.ceil((yHi0 - yLo) / stepv - 1e-9) * stepv;
+    const AX = 250, AR = 1700, AT = 200, AB = 680, X = v => AX + (v - x0) / ((x1 - x0) || 1) * (AR - AX), Y = v => AB - (v - yLo) / ((yHi - yLo) || 1) * (AB - AT), unit = String(spec.unit || ''), f2 = v => (Math.round(v * 100) / 100).toLocaleString('en-US');
+    const valAt = (q, x) => { const p = q.pts; if (x <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (x <= p[i][0]) return lerp(p[i - 1][1], p[i][1], (x - p[i - 1][0]) / ((p[i][0] - p[i - 1][0]) || 1)); return p[p.length - 1][1]; };
+    const tos = spec.steps.map((s, i) => (scNum(s.to) ? clamp(+s.to, x0, x1) : i === spec.steps.length - 1 ? x1 : null)); tos.forEach((v, i) => { if (v == null) tos[i] = i ? tos[i - 1] : x0 + (x1 - x0) / spec.steps.length; });
+    const marks = items.filter(it => scNum(it.x)), tw = scTw();
+    return {
+      go(s, i, prev, now) { tw.set('to', tos[i], now, 2200, 200, x0); },
+      settle() {},
+      draw(t) {
+        const to = tw.get('to', t, x0), step = E.step();
+        for (let v = yLo; v <= yHi + 1e-9; v += stepv) { g.strokeStyle = col('ink', v === yLo ? .45 : .12); g.lineWidth = v === yLo ? 2.5 : 1.5; g.beginPath(); g.moveTo(AX, Y(v)); g.lineTo(AR, Y(v)); g.stroke(); text(scFmt(v), AX - 18, Y(v) + 8, 24, 500, MUTE, 'right'); }
+        const span = x1 - x0, iv = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(v => v >= span / 9) || 2000;
+        for (let v = Math.ceil(x0 / iv) * iv; v <= x1 + 1e-9; v += iv) text(String(v), X(v), AB + 40, 24, 500, MUTE, 'center');
+        if (unit) text(unit, AX - 18, AT - 26, 24, 500, MUTE, 'right'); if (spec.xLabel) text(String(spec.xLabel), AR, AB + 78, 24, 500, MUTE, 'right');
+        S.forEach((q, si) => {
+          g.strokeStyle = col(q.c, 1); g.lineWidth = 6; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(q.pts[0][0]), Y(q.pts[0][1]));
+          for (const p of q.pts) { if (p[0] > to) break; g.lineTo(X(p[0]), Y(p[1])); }
+          const ex = Math.min(to, q.pts[q.pts.length - 1][0]), ev = valAt(q, ex); if (ex >= q.pts[0][0]) g.lineTo(X(ex), Y(ev)); g.stroke();
+          if (ex < q.pts[0][0]) return;
+          g.fillStyle = col(q.c, 1); disc(X(ex), Y(ev), 10); g.fill(); g.strokeStyle = col('bg', 1); g.lineWidth = 3; g.stroke();
+          const right = X(ex) > AR - 190; g.fillStyle = col(q.c, 1); label((q.name ? q.name + ' ' : '') + f2(ev) + unit, X(ex) + (right ? -18 : 18), Y(ev) - 18 - (S.length > 1 && si % 2 ? -52 : 0), 28, right ? 'right' : 'left');
+        });
+        marks.forEach(m => {
+          if (m.si > step || +m.x > to + 1e-9) return; const q = S[clamp(Math.round(+m.series || 0), 0, S.length - 1)], x = X(+m.x), y = Y(valAt(q, +m.x)), p = ease((t - Math.max(m.t0, 0)) / 600); if (p <= 0) return;
+          const up = m.side !== 'down', ly = up ? Math.max(AT - 30, y - 70) : Math.min(AB - 24, y + 84);
+          g.globalAlpha = p; g.strokeStyle = col('ink', .5); g.lineWidth = 2; g.setLineDash([5, 6]); g.beginPath(); g.moveTo(x, y); g.lineTo(x, ly + (up ? 10 : -28)); g.stroke(); g.setLineDash([]);
+          g.fillStyle = col('bg', 1); disc(x, y, 9); g.fill(); g.strokeStyle = INK; g.lineWidth = 3.5; g.stroke();
+          g.fillStyle = INK; label(String(m.name || ''), clamp(x, AX + 120, AR - 120), ly, 26, 'center'); g.globalAlpha = 1;
+        });
+      }
+    };
+  },
+
+  /* 26 순위 바뀜: 막대가 길어지고 짧아지며 서로 자리를 바꾼다 */
+  race(E) {
+    const { g, spec, N, col, text, ease, lerp, INK, MUTE } = E;
+    const IT = scArr(spec.items).filter(q => q && q.name != null).slice(0, 10).map((q, i) => ({ name: String(q.name), c: N[q.color] ? q.color : SC_PAL[i % SC_PAL.length] }));
+    const n = IT.length; if (n < 2) throw new Error('items');
+    const V = []; spec.steps.forEach((s, si) => { const a = scArr(s.values); V.push(IT.map((_, i) => (scNum(a[i]) ? Math.max(0, +a[i]) : si ? V[si - 1][i] : 0))); });
+    const R = V.map(v => { const ord = v.map((_, i) => i).sort((a, b) => v[b] - v[a] || a - b), r = []; ord.forEach((i, k) => { r[i] = k; }); return r; });
+    const maxV = Math.max(1e-9, ...V.flat()), rows = Math.min(n, clamp(Math.round(+spec.top || n), 2, 10)), rh = Math.min(140, 520 / rows), X0 = 470, XW = 1150, Y0 = 205, unit = String(spec.unit || '');
+    const tw = scTw(); let cur = 0, ts = 0;
+    return {
+      go(s, i, prev, now) { cur = i; ts = now; IT.forEach((_, k) => { tw.set('v' + k, V[i][k], now, 1400, 200, 0); tw.set('r' + k, R[i][k], now, 1100, 500); }); },
+      settle() {},
+      draw(t) {
+        IT.forEach((q, k) => {
+          const r = tw.get('r' + k, t); if (r > rows - .4) return; const v = tw.get('v' + k, t), y = Y0 + r * rh, w = Math.max(4, v / maxV * XW), a = Math.min(1, rows - .4 - r + .4);
+          g.globalAlpha = Math.min(1, a); g.fillStyle = col(q.c, .92); g.fillRect(X0, y + 7, w, rh - 14);
+          text(q.name, X0 - 22, y + rh / 2 + 11, Math.min(32, rh * .42), 700, INK, 'right', 330);
+          text(scFmt(v) + unit, X0 + w + 16, y + rh / 2 + 11, Math.min(32, rh * .42), 800, col(q.c, 1), 'left');
+          g.globalAlpha = 1;
+        });
+        for (let r = 0; r < rows; r++) text(String(r + 1), 122, Y0 + r * rh + rh / 2 + 10, Math.min(28, rh * .36), 700, col('ink', .4), 'left');
+        const lab = spec.steps[cur].label; if (lab) { g.globalAlpha = ease((t - ts) / 600); text(String(lab), 1810, 150, 44, 800, col('hi', 1), 'right'); g.globalAlpha = 1; }
+        if (spec.note) text(String(spec.note), 110, 136, 26, 500, MUTE);
+      }
+    };
+  }
+});
+Object.assign(SCENE_KIND, {
+  /* 27 관문 통과: 많은 사람이 관문을 하나씩 지나며 걸러진다 */
+  funnel(E) {
+    const { g, spec, N, col, text, disc, ease, lerp, INK, MUTE } = E;
+    const ST = scArr(spec.stages).filter(s => s && s.name != null && +s.n >= 0).slice(0, 5).map(s => ({ name: String(s.name), n: Math.round(+s.n), note: s.note == null ? '' : String(s.note) }));
+    const m = ST.length; if (m < 2 || ST[0].n < 1) throw new Error('stages');
+    const per = Math.max(1, Math.ceil(ST[0].n / 280)), D = ST.map((s, k) => (s.n > 0 ? Math.max(1, Math.round(s.n / per)) : 0)); for (let k = 1; k < m; k++) D[k] = Math.min(D[k], D[k - 1]);
+    const X = k => 300 + k * (1340 / (m - 1)), cw = Math.min(340, 1340 / (m - 1) - 90), unit = String(spec.unit || '');
+    const lay = D.map(n => { const c = Math.max(1, Math.ceil(Math.sqrt(n * cw / 400))), r = Math.ceil(n / c), gp = Math.min(30, cw / c, 400 / r); return { c, r, gp }; });
+    const pos = (k, j) => { const L = lay[k]; return [X(k) + ((j % L.c) - (L.c - 1) / 2) * L.gp, 455 + (Math.floor(j / L.c) - (L.r - 1) / 2) * L.gp, L.gp * .36]; };
+    const last = j => { let k = 0; while (k + 1 < m && j < D[k + 1]) k++; return k; };
+    const tos = spec.steps.map((s, i) => clamp(scNum(s.to) ? Math.round(+s.to) : i, 0, m - 1));
+    let cur = 0, old = 0, ts = 0;
+    return {
+      go(s, i, prev, now) { cur = tos[i]; old = prev >= 0 ? tos[prev] : cur; ts = now; },
+      settle() {},
+      draw(t) {
+        for (let k = 1; k < m; k++) { const x = (X(k - 1) + X(k)) / 2, a = k <= cur ? 1 : .3; g.strokeStyle = col('ink', .5 * a); g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, 215); g.lineTo(x, 415); g.moveTo(x, 495); g.lineTo(x, 695); g.stroke(); }
+        for (let j = D[0] - 1; j >= 0; j--) {
+          const lk = last(j), a = pos(Math.min(lk, old), j), b = pos(Math.min(lk, cur), j), w = ease((t - ts - 300 - (j % 40) * 22) / 1100), stuck = lk < cur;
+          g.fillStyle = stuck ? col('gray', .45) : col('hi', 1); disc(lerp(a[0], b[0], w), lerp(a[1], b[1], w), lerp(a[2], b[2], w)); g.fill();
+        }
+        ST.forEach((s, k) => {
+          const on = k <= cur, a = k === cur && cur > old ? ease((t - ts - 1200) / 600) : on ? 1 : .35;
+          g.globalAlpha = on ? 1 : .35; text(s.name, X(k), 168, 32, 700, k === cur ? col('hi', 1) : INK, 'center', 1340 / (m - 1) - 20);
+          g.globalAlpha = on ? a : 0; text(s.n.toLocaleString('en-US') + unit, X(k), 742, 40, 800, k === cur ? col('hi', 1) : INK, 'center');
+          if (s.note) text(s.note, X(k), 778, 22, 500, MUTE, 'center', 1340 / (m - 1) - 20); g.globalAlpha = 1;
+        });
+        if (per > 1) text('점 하나 = ' + per.toLocaleString('en-US') + unit, 110, 136, 26, 500, MUTE);
+      }
+    };
+  },
+
+  /* 28 주고받기: 여러 곳 사이를 물건이 오가며 교역의 고리가 이어진다 */
+  trade(E) {
+    const { g, spec, items, N, col, text, label, box, ease, lerp, cl, INK, MUTE, PANEL, FONT } = E;
+    const ND = {}, list = scArr(spec.nodes).filter(n => n && n.id != null).slice(0, 8).map(n => { const o = Object.assign({}, n, { id: String(n.id), name: String(n.name == null ? n.id : n.name), px: 270 + cl((+n.x || 0) / 100) * 1380, py: 225 + cl((+n.y || 0) / 100) * 450 }); ND[o.id] = o; return o; });
+    const F = items.filter(it => ND[String(it.from)] && ND[String(it.to)] && String(it.from) !== String(it.to));
+    if (list.length < 2 || !F.length) throw new Error('nodes');
+    F.forEach((f, i) => {
+      const a = ND[String(f.from)], b = ND[String(f.to)], dx = b.px - a.px, dy = b.py - a.py, len = Math.hypot(dx, dy) || 1, bend = (scNum(f.bend) ? +f.bend : .2) * len;
+      f.a = a; f.b = b; f.cx = (a.px + b.px) / 2 + dy / len * bend; f.cy = (a.py + b.py) / 2 - dx / len * bend; f.c = N[f.color] ? f.color : SC_PAL[i % SC_PAL.length]; f.icon = String(f.icon || 'crate');
+      f.at = w => { const v = 1 - w; return [v * v * a.px + 2 * v * w * f.cx + w * w * b.px, v * v * a.py + 2 * v * w * f.cy + w * w * b.py]; };
+    });
+    let foc = null;
+    return {
+      go(s) { foc = scFocus(s); },
+      settle() {},
+      draw(t) {
+        const step = E.step();
+        F.forEach(f => {
+          if (f.si > step) return; const p = ease((t - f.t0) / 1300); if (p <= 0) return; const dim = foc && !(foc.includes(f.a.id) || foc.includes(f.b.id)) ? .2 : 1, w0 = .13, w1 = .87;
+          g.globalAlpha = dim; g.strokeStyle = col(f.c, .85); g.lineWidth = 5; g.lineCap = 'round'; g.beginPath();
+          for (let w = w0; w <= lerp(w0, w1, p) + 1e-6; w += .02) { const q = f.at(w); if (w === w0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); } g.stroke();
+          if (p > .96) {
+            const e = f.at(w1), d = f.at(w1 - .03), an = Math.atan2(e[1] - d[1], e[0] - d[0]); g.fillStyle = col(f.c, 1); g.beginPath(); g.moveTo(e[0] + 14 * Math.cos(an), e[1] + 14 * Math.sin(an));
+            g.lineTo(e[0] - 20 * Math.cos(an - .5), e[1] - 20 * Math.sin(an - .5)); g.lineTo(e[0] - 20 * Math.cos(an + .5), e[1] - 20 * Math.sin(an + .5)); g.closePath(); g.fill();
+            for (let j = 0; j < 3; j++) { const w = lerp(w0, w1 - .05, ((t - f.t0) * .00011 + j / 3) % 1), q = f.at(w); scIcon(g, f.icon, q[0], q[1], 40, col(f.c, 1), col('bg', 1)); }
+          }
+          if (f.name) { const mq = f.at(.5), ox = f.cx - (f.a.px + f.b.px) / 2, oy = f.cy - (f.a.py + f.b.py) / 2, ol = Math.hypot(ox, oy) || 1; g.globalAlpha = dim * ease((t - f.t0 - 700) / 600); g.fillStyle = col(f.c, 1); const ux = ox / ol; label(String(f.name), mq[0] + ux * 40, mq[1] + oy / ol * 44 + 10, 28, ux > .5 ? 'left' : ux < -.5 ? 'right' : 'center'); }
+          g.globalAlpha = 1;
+        });
+        g.font = `700 34px ${FONT}`;
+        list.forEach(n => {
+          const w = Math.max(180, g.measureText(n.name).width + 60), a = foc && !foc.includes(n.id) ? .35 : 1; g.globalAlpha = a;
+          box(n.px - w / 2, n.py - 44, w, 88, 44); g.fillStyle = col('bg', 1); g.fill(); box(n.px - w / 2, n.py - 44, w, 88, 44); g.fillStyle = PANEL; g.fill(); g.strokeStyle = col(N[n.color] ? n.color : 'ink', N[n.color] ? 1 : .6); g.lineWidth = 3.5; g.stroke();
+          text(n.name, n.px, n.py + (n.note ? 2 : 12), 34, 700, INK, 'center'); if (n.note) text(String(n.note), n.px, n.py + 32, 20, 400, MUTE, 'center', w - 20); g.globalAlpha = 1;
+        });
+      }
+    };
+  },
+
+  /* 29 기간 막대: 나란한 막대가 시간축 위에서 자라 겹치는 때와 어긋나는 때가 보인다 */
+  spans(E) {
+    const { g, spec, items, N, col, text, label, ease, lerp, INK, MUTE } = E;
+    const R = items.filter(it => it.name != null && scNum(it.from) && scNum(it.to) && +it.to > +it.from).slice(0, 10).map((it, i) => Object.assign(it, { from: +it.from, to: +it.to, c: N[it.color] ? it.color : SC_PAL[i % SC_PAL.length] }));
+    if (!R.length) throw new Error('add');
+    const lo0 = Math.min(...R.map(r => r.from)), hi0 = Math.max(...R.map(r => r.to)), pad = (hi0 - lo0) * .04, lo = lo0 - pad, hi = hi0 + pad, AX = 430, AR = 1760, X = v => AX + (v - lo) / (hi - lo) * (AR - AX);
+    const rh = Math.min(92, 490 / R.length), Y0 = 205, yr = v => (v < 0 ? '기원전 ' + Math.abs(Math.round(v)) : String(Math.round(v)));
+    const lines = spec.steps.map(s => (s.line && scNum(s.line.at) ? { at: +s.line.at, name: s.line.name == null ? '' : String(s.line.name) } : null));
+    let lts = 0, lcur = null;
+    return {
+      go(s, i, prev, now) { let l = null; for (let k = 0; k <= i; k++) if (lines[k]) l = lines[k]; if (l !== lcur) { lcur = l; lts = prev >= 0 ? now + 600 : now - 1e5; } },
+      settle() {},
+      draw(t) {
+        const step = E.step(), span = hi - lo, iv = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(v => v >= span / 8) || 2000, AB = Y0 + R.length * rh + 14;
+        g.strokeStyle = col('ink', .4); g.lineWidth = 2.5; g.beginPath(); g.moveTo(AX, AB); g.lineTo(AR, AB); g.stroke();
+        for (let v = Math.ceil(lo / iv) * iv; v <= hi; v += iv) { g.strokeStyle = col('ink', .1); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(v), Y0 - 10); g.lineTo(X(v), AB); g.stroke(); text(v === 0 ? '1' : yr(v), X(v), AB + 36, 22, 500, MUTE, 'center'); }
+        if (lcur) { const p = ease((t - lts) / 800), x = X(lcur.at); g.globalAlpha = p; g.strokeStyle = col('hi', 1); g.lineWidth = 3.5; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(x, Y0 - 16); g.lineTo(x, Y0 - 16 + (AB - Y0 + 16) * p); g.stroke(); g.setLineDash([]); g.fillStyle = col('hi', 1); label((lcur.name ? lcur.name + ' · ' : '') + yr(lcur.at), clamp(x, AX + 150, AR - 150), Y0 - 30, 28, 'center'); g.globalAlpha = 1; }
+        R.forEach((r, i) => {
+          if (r.si > step) return; const p = ease((t - r.t0) / 1200); if (p <= 0) return; const y = Y0 + i * rh, x0 = X(r.from), w = (X(r.to) - x0) * p, bh = rh * .56;
+          g.fillStyle = col(r.c, .92); g.fillRect(x0, y + (rh - bh) / 2, w, bh);
+          g.globalAlpha = Math.min(1, p * 2); text(String(r.name), AX - 150, y + rh / 2 + 11, Math.min(32, rh * .42), 700, INK, 'right', 260);
+          g.fillStyle = MUTE; label(yr(r.from), x0 - 10, y + rh / 2 + 8, 21, 'right'); g.globalAlpha = ease((p - .8) * 5);
+          const tl = yr(r.to) + (r.note ? ' · ' + r.note : ''); if (x0 + w > AR - 150) { g.fillStyle = col('bg', 1); text(tl, x0 + w - 12, y + rh / 2 + 8, 21, 700, col('bg', 1), 'right'); } else { g.fillStyle = col(r.c, 1); label(tl, x0 + w + 10, y + rh / 2 + 8, 22, 'left'); }
+          g.globalAlpha = 1;
+        });
+      }
+    };
+  },
+
+  /* 30 공통점과 차이점: 두 원이 겹치고, 낱말이 왼쪽·가운데·오른쪽에 놓인다 */
+  venn(E) {
+    const { g, spec, items, N, col, text, disc, ease, INK } = E;
+    const side = k => { const o = spec[k] || {}; return { name: String(o.name == null ? '' : o.name), c: N[o.color] ? o.color : k === 'left' ? 'blue' : 'gold' }; };
+    const L = side('left'), Rt = side('right'), IT = items.filter(it => it.name != null).map(it => Object.assign(it, { zone: it.in === 'both' ? 1 : it.in === 'right' ? 2 : 0 }));
+    if (!IT.length) throw new Error('add');
+    const CY = 470, RR = 300, CXL = 760, CXR = 1160, ZX = [612, 960, 1308], ZW = [280, 190, 280], tw = scTw();
+    [0, 1, 2].forEach(z => { const l = IT.filter(it => it.zone === z).slice(0, 6), lh = z === 1 ? 62 : 58; l.forEach((it, k) => { it.x = ZX[z]; it.y = CY + (k - (l.length - 1) / 2) * lh + 10; it.ok = true; }); });
+    return {
+      go(s, i, prev, now) { tw.set('b', IT.some(it => it.zone === 1 && it.si <= i) ? 1 : 0, now, 900, 300, 0); },
+      settle() {},
+      draw(t) {
+        const step = E.step(), b = tw.get('b', t);
+        [[CXL, L], [CXR, Rt]].forEach(q => { g.fillStyle = col(q[1].c, .13); disc(q[0], CY, RR); g.fill(); g.strokeStyle = col(q[1].c, 1); g.lineWidth = 4.5; g.stroke(); });
+        if (b > .01) { g.save(); disc(CXL, CY, RR); g.clip(); g.fillStyle = col('hi', .2 * b); disc(CXR, CY, RR); g.fill(); g.restore(); }
+        text(L.name, CXL - 250, 176, 38, 800, col(L.c, 1), 'right', 420); text(Rt.name, CXR + 250, 176, 38, 800, col(Rt.c, 1), 'left', 420);
+        if (b > .01) { g.globalAlpha = b; text(String((spec.labels || {}).both || '공통점'), 960, CY - 274, 26, 700, col('hi', 1), 'center'); g.globalAlpha = 1; }
+        IT.forEach(it => { if (!it.ok || it.si > step) return; const p = ease((t - it.t0) / 600); if (p <= 0) return; g.globalAlpha = p; text(String(it.name), it.x, it.y + (1 - p) * 14, it.zone === 1 ? 25 : 28, it.zone === 1 ? 700 : 600, INK, 'center', ZW[it.zone]); g.globalAlpha = 1; });
+      }
+    };
+  },
+
+  /* 31 도미노: 한 사건이 넘어지며 다음 사건을 차례로 쓰러뜨린다 */
+  domino(E) {
+    const { g, spec, N, col, text, label, ease, lerp, cl, INK, MUTE, PANEL } = E;
+    const T = scArr(spec.tiles).filter(q => q && q.name != null).slice(0, 8).map(q => ({ name: String(q.name), note: q.note == null ? '' : String(q.note) }));
+    const n = T.length; if (n < 2) throw new Error('tiles');
+    const gap = Math.min(250, 1420 / (n - 1)), X0 = 960 - gap * (n - 1) / 2, W = 50, Hh = 250, BASE = 680, th = Math.asin(Math.min(1, (gap - W) / Hh)), fallen = spec.steps.map((s, i) => clamp(scNum(s.fall) ? Math.round(+s.fall) : i, 0, n));
+    const tw = scTw();
+    return {
+      go(s, i, prev, now) { const f = fallen[i], pf = prev >= 0 ? fallen[prev] : f; T.forEach((_, k) => tw.set('f' + k, k < f ? 1 : 0, now, 700, k < f && k >= pf ? 250 + (k - pf) * 520 : 0, 0)); },
+      settle() {},
+      draw(t) {
+        g.strokeStyle = col('ink', .45); g.lineWidth = 3; g.beginPath(); g.moveTo(X0 - 120, BASE); g.lineTo(X0 + gap * (n - 1) + 300, BASE); g.stroke();
+        T.forEach((q, k) => {
+          const f = tw.get('f' + k, t), e = f * f, an = (k === n - 1 ? Math.PI / 2 : th) * e, x = X0 + k * gap, on = f > .5;
+          g.save(); g.translate(x + W / 2, BASE); g.rotate(an); g.beginPath(); if (g.roundRect) g.roundRect(-W, -Hh, W, Hh, 8); else g.rect(-W, -Hh, W, Hh);
+          g.fillStyle = on ? col('hi', .95) : PANEL; g.fill(); g.strokeStyle = on ? col('hi', 1) : col('ink', .6); g.lineWidth = 3.5; g.stroke();
+          g.fillStyle = on ? col('bg', .9) : col('ink', .5); for (let d = 0; d < 2; d++) { g.beginPath(); g.arc(-W / 2, -Hh * (d ? .3 : .7), 6, 0, 6.2832); g.fill(); }
+          g.restore();
+          const up = k % 2 === 0, ly = up ? 170 : 222, lx = clamp(x, 250, 1670);
+          g.strokeStyle = col(on ? 'hi' : 'ink', on ? .9 : .3); g.lineWidth = 2; g.beginPath(); g.moveTo(x, ly + 12); g.lineTo(x, BASE - Hh - 10); g.stroke();
+          g.fillStyle = on ? col('hi', 1) : INK; label(q.name, lx, ly, 27, 'center');
+          if (q.note) text(q.note, x, BASE + 44, 22, 500, MUTE, 'center', gap - 10);
+        });
+      }
+    };
+  },
+
+  /* 32 중심과 둘레: 가운데를 여러 겹의 고리가 둘러싼다 (중앙과 지방, 천하 질서) */
+  orbit(E) {
+    const { g, spec, N, col, text, label, box, disc, ease, INK, MUTE, PANEL, FONT } = E;
+    const RG = scArr(spec.rings).filter(r => r).slice(0, 3).map((r, i) => ({ name: r.name == null ? '' : String(r.name), items: scArr(r.items).map(String).slice(0, 12), count: clamp(Math.round(+r.count || 0), 0, 400), c: N[r.color] ? r.color : SC_PAL[i % SC_PAL.length] }));
+    const m = RG.length; if (!m) throw new Error('rings');
+    const CX = 960, CY = 462, r1 = m === 1 ? 560 : 760, r0 = m === 1 ? 560 : m === 2 ? 400 : 310, shows = spec.steps.map((s, i) => clamp(scNum(s.show) ? Math.round(+s.show) : i, 0, m)), tw = scTw();
+    const rx = k => (m === 1 ? r0 : r0 + (r1 - r0) * k / (m - 1)), ry = k => rx(k) * .375, cen = spec.center || {};
+    return {
+      go(s, i, prev, now) { RG.forEach((_, k) => tw.set('r' + k, k < shows[i] ? 1 : 0, now, 900, k < shows[i] ? 200 + k * 300 : 0, 0)); },
+      settle() {},
+      draw(t) {
+        RG.forEach((r, k) => {
+          const p = tw.get('r' + k, t); if (p < .01) return; const a = rx(k) * (.9 + .1 * p), b = ry(k) * (.9 + .1 * p), rot = t * .000022 * (k % 2 ? -1 : 1);
+          g.globalAlpha = p; g.strokeStyle = col(r.c, .55); g.lineWidth = 2.5; g.setLineDash([8, 10]); g.beginPath(); g.ellipse(CX, CY, a, b, 0, 0, 6.2832); g.stroke(); g.setLineDash([]);
+          if (r.count && !r.items.length) for (let j = 0; j < r.count; j++) { const an = rot + j / r.count * 6.2832, wob = ((j * 37) % 7 - 3) * 6; g.fillStyle = col(r.c, .9); disc(CX + Math.cos(an) * (a + wob), CY + Math.sin(an) * (b + wob * .4), 5); g.fill(); }
+          g.font = `700 26px ${FONT}`;
+          r.items.forEach((nm, j) => {
+            const an = rot + (j + (k % 2 ? .5 : 0)) / r.items.length * 6.2832 - Math.PI / 2, x = CX + Math.cos(an) * a, y = CY + Math.sin(an) * b, w = g.measureText(nm).width + 36;
+            box(x - w / 2, y - 25, w, 50, 25); g.fillStyle = col('bg', 1); g.fill(); box(x - w / 2, y - 25, w, 50, 25); g.fillStyle = PANEL; g.fill(); g.strokeStyle = col(r.c, 1); g.lineWidth = 3; g.stroke(); text(nm, x, y + 9, 26, 700, INK, 'center');
+          });
+          g.globalAlpha = 1;
+        });
+        g.font = `800 40px ${FONT}`; const nm = String(cen.name == null ? '' : cen.name), cw = Math.max(200, g.measureText(nm).width + 70);
+        box(CX - cw / 2, CY - 52, cw, 104, 52); g.fillStyle = col('hi', 1); g.fill(); text(nm, CX, CY + (cen.note ? 4 : 14), 40, 800, col('bg', 1), 'center'); if (cen.note) text(String(cen.note), CX, CY + 36, 21, 600, col('bg', .9), 'center', cw - 30);
+        const vis = RG.map((r, k) => [r, k]).filter(e => tw.get('r' + e[1], t) > .5 && e[0].name);
+        vis.forEach((e, i) => { g.globalAlpha = tw.get('r' + e[1], t); g.fillStyle = col(e[0].c, 1); disc(128, 128 + i * 40, 9); g.fill(); text(e[0].name, 150, 137 + i * 40, 26, 700, col(e[0].c, 1)); g.globalAlpha = 1; });
+      }
+    };
+  }
+});
+Object.assign(SCENE_KIND, {
+  /* 33 몫 떼어 가기: 한 덩어리에서 몫이 차례로 떨어져 나가고 남는 것이 보인다 */
+  slice(E) {
+    const { g, spec, items, N, col, text, label, ease, INK, MUTE } = E;
+    const tot = spec.total || {}, TV = +tot.value > 0 ? +tot.value : 100, unit = String(tot.unit == null ? '%' : tot.unit), X0 = 300, X1 = 1620, X = v => X0 + v / TV * (X1 - X0);
+    let acc = 0; const P = items.filter(it => it.name != null && +it.value > 0).slice(0, 6).map((it, i) => { const v = Math.min(+it.value, TV - acc), e = TV - acc; acc += v; return Object.assign(it, { v, e, s: e - v, c: N[it.color] ? it.color : SC_PAL[(i + 5) % SC_PAL.length] }); }).filter(p => p.v > 0);
+    if (!P.length) throw new Error('add');
+    const tw = scTw(), BY = 250, BH = 120, DY = 250;
+    return {
+      go(s, i, prev, now) { tw.set('rem', TV - P.filter(p => p.si <= i).reduce((a, p) => a + p.v, 0), now, 900, 200, TV); },
+      settle() {},
+      draw(t) {
+        const step = E.step(), taken = P.filter(p => p.si <= step), remEnd = taken.length ? taken[taken.length - 1].s : TV, rem = tw.get('rem', t, TV);
+        g.strokeStyle = col('ink', .3); g.lineWidth = 2; g.setLineDash([8, 8]); g.strokeRect(X0, BY, X1 - X0, BH); g.setLineDash([]);
+        if (remEnd > 0) { g.fillStyle = col('hi', .92); g.fillRect(X0, BY, X(remEnd) - X0, BH); }
+        text(String(tot.name == null ? '' : tot.name) + ' ' + scFmt(TV) + unit, X0, BY - 26, 30, 700, INK, 'left');
+        const rl = String(spec.remain || '남은 몫') + ' ' + scFmt(Math.round(rem * 10) / 10) + unit, rw = X(remEnd) - X0;
+        if (rw > 330) text(rl, X0 + rw / 2, BY + BH / 2 + 14, 38, 800, col('bg', 1), 'center', rw - 30); else { g.fillStyle = col('hi', 1); label(rl, X0, BY + BH + 50, 34, 'left'); }
+        P.forEach((p, k) => {
+          const x = X(p.s), w = X(p.e) - x;
+          if (p.si > step) { g.strokeStyle = col('bg', .55); g.lineWidth = 2; g.beginPath(); g.moveTo(x, BY); g.lineTo(x, BY + BH); g.stroke(); return; }
+          const q = ease((t - p.t0) / 900), y = BY + q * DY; g.fillStyle = col(p.c, .92); g.fillRect(x + 3, y, w - 6, BH);
+          g.globalAlpha = ease((t - p.t0 - 500) / 500); const mw = Math.max(w + 60, 190), lx = clamp(x + w / 2, X0 + 80, X1 - 60);
+          if (w > 150) text(scFmt(p.v) + unit, x + w / 2, y + BH / 2 + 13, 36, 800, col('bg', 1), 'center', w - 20);
+          text(String(p.name) + (w > 150 ? '' : ' ' + scFmt(p.v) + unit), lx, y + BH + 44, 28, 700, col(p.c, 1), 'center', mw);
+          if (p.to) text('→ ' + p.to, lx, y + BH + 80, 23, 500, MUTE, 'center', mw); g.globalAlpha = 1;
+        });
+      }
+    };
+  },
+
+  /* 34 번져 나가기: 한두 곳에서 시작한 불씨가 들판 전체로 번진다 */
+  spread(E) {
+    const { g, spec, N, col, text, label, disc, ease, INK, MUTE } = E;
+    const total = clamp(Math.round(+spec.total || 200), 10, 400), unit = String(spec.unit || ''), FX0 = 150, FX1 = 1290, FY0 = 190, FY1 = 730;
+    const cols = Math.ceil(Math.sqrt(total * (FX1 - FX0) / (FY1 - FY0))), rows = Math.ceil(total / cols), gx = (FX1 - FX0) / cols, gy = (FY1 - FY0) / rows, rnd = j => { const v = Math.sin(j * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+    const O = scArr(spec.origins).filter(o => o).slice(0, 5).map(o => ({ x: FX0 + clamp(+o.x || 0, 0, 100) / 100 * (FX1 - FX0), y: FY0 + clamp(+o.y || 0, 0, 100) / 100 * (FY1 - FY0), name: o.name == null ? '' : String(o.name) }));
+    if (!O.length) O.push({ x: (FX0 + FX1) / 2, y: (FY0 + FY1) / 2, name: '' });
+    const D = []; for (let j = 0; j < total; j++) { const x = FX0 + (j % cols + .5 + (rnd(j) - .5) * .6) * gx, y = FY0 + (Math.floor(j / cols) + .5 + (rnd(j + 999) - .5) * .6) * gy; D.push({ x, y, d: Math.min(...O.map(o => Math.hypot(o.x - x, o.y - y))) }); }
+    D.sort((a, b) => a.d - b.d); const rr = Math.min(gx, gy) * .27;
+    let r = 0; const reach = spec.steps.map(s => (r = scNum(s.reach) ? clamp(Math.round(+s.reach), 0, total) : r)), labs = spec.steps.map(s => (s.label == null ? '' : String(s.label)));
+    let cur = 0, old = 0, ts = 0, lab = ''; const tw = scTw();
+    return {
+      go(s, i, prev, now) { cur = reach[i]; old = prev >= 0 ? reach[prev] : cur; ts = now; lab = ''; for (let k = 0; k <= i; k++) if (labs[k]) lab = labs[k]; tw.set('n', cur, now, 1500, 200, cur); },
+      settle() {},
+      draw(t) {
+        D.forEach((d, j) => {
+          const p = j < old ? 1 : j < cur ? ease((t - ts - 200 - (j - old) / Math.max(1, cur - old) * 1400) / 350) : 0;
+          if (p < 1) { g.fillStyle = col('ink', .16); disc(d.x, d.y, rr); g.fill(); }
+          if (p > 0) { g.fillStyle = col('hi', p); disc(d.x, d.y, rr * (1 + .5 * Math.sin(p * Math.PI))); g.fill(); }
+        });
+        O.forEach(o => { if (o.name && cur > 0) { g.fillStyle = INK; label(o.name, o.x, o.y - rr - 12, 26, 'center'); } });
+        const cx = 1560; if (lab) text(lab, cx, 330, 34, 700, INK, 'center', 420);
+        text(Math.round(tw.get('n', t, cur)).toLocaleString('en-US'), cx, 470, 120, 800, col('hi', 1), 'center', 420);
+        text('/ ' + total.toLocaleString('en-US') + unit, cx, 530, 32, 500, MUTE, 'center');
+        if (spec.note) text(String(spec.note), cx, 600, 22, 500, MUTE, 'center', 440);
+      }
+    };
+  },
+
+  /* 35 지층: 아래에서 위로 층이 쌓이며, 층마다 나온 유물이 놓인다 */
+  dig(E) {
+    const { g, spec, N, col, text, box, ease, INK, MUTE, PANEL, FONT } = E;
+    const L = scArr(spec.layers).filter(l => l && l.name != null).slice(0, 6).map((l, i) => ({ name: String(l.name), note: l.note == null ? '' : String(l.note), when: l.when == null ? '' : String(l.when), items: scArr(l.items).map(String).slice(0, 5), c: N[l.color] ? l.color : SC_PAL[i % SC_PAL.length] }));
+    const n = L.length; if (!n) throw new Error('layers');
+    const BOT = 730, h = Math.min(130, 560 / n), X0 = 420, X1 = 1500, shows = spec.steps.map((s, i) => clamp(scNum(s.show) ? Math.round(+s.show) : i + 1, 0, n)), tw = scTw();
+    return {
+      go(s, i, prev, now) { L.forEach((_, k) => tw.set('l' + k, k < shows[i] ? 1 : 0, now, 800, k < shows[i] ? 150 + k * 250 : 0, 0)); },
+      settle() {},
+      draw(t) {
+        const top = BOT - n * h; g.strokeStyle = col('ink', .3); g.lineWidth = 2; g.setLineDash([8, 8]); g.strokeRect(X0, top, X1 - X0, n * h); g.setLineDash([]);
+        text('↓ 깊을수록 오래된 층', X0, BOT + 44, 23, 500, MUTE, 'left'); text('지표면', X0, top - 16, 23, 500, MUTE, 'left');
+        L.forEach((l, k) => {
+          const p = ease(tw.get('l' + k, t, 0)); if (p < .01) return; const y = BOT - (k + 1) * h - (1 - p) * 40; g.globalAlpha = p;
+          g.fillStyle = col('bg', 1); g.fillRect(X0, y, X1 - X0, h); g.fillStyle = col(l.c, .24); g.fillRect(X0, y, X1 - X0, h); g.strokeStyle = col(l.c, .9); g.lineWidth = 3; g.strokeRect(X0, y, X1 - X0, h);
+          text(l.name, X0 - 28, y + h / 2 + (l.note ? -2 : 11), 32, 800, col(l.c, 1), 'right', 300); if (l.note) text(l.note, X0 - 28, y + h / 2 + 30, 21, 500, MUTE, 'right', 300);
+          if (l.when) text(l.when, X1 + 26, y + h / 2 + 9, 24, 600, MUTE, 'left', 300);
+          g.font = `700 26px ${FONT}`; const ws = l.items.map(s => g.measureText(s).width + 40), gap = 22, tot = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1), sc = Math.min(1, (X1 - X0 - 50) / Math.max(1, tot)), ch = Math.min(54, h - 26);
+          let x = (X0 + X1) / 2 - tot * sc / 2; l.items.forEach((s, j) => { const w = ws[j] * sc; box(x, y + h / 2 - ch / 2, w, ch, ch / 2); g.fillStyle = PANEL; g.fill(); g.strokeStyle = col(l.c, 1); g.lineWidth = 2.5; g.stroke(); text(s, x + w / 2, y + h / 2 + 9, 26, 700, INK, 'center', w - 18); x += w + gap * sc; });
+          g.globalAlpha = 1;
+        });
+      }
+    };
+  },
+
+  /* 36 맞대 보기: 두 편의 힘을 항목마다 좌우 막대로 견준다 */
+  versus(E) {
+    const { g, spec, items, N, col, text, ease, INK, MUTE } = E;
+    const side = k => { const o = spec[k] || {}; return { name: String(o.name == null ? '' : o.name), c: N[o.color] ? o.color : k === 'left' ? 'blue' : 'red' }; };
+    const A = side('left'), B = side('right'), R = items.filter(it => it.name != null && scNum(it.left) && scNum(it.right)).slice(0, 6);
+    if (!R.length) throw new Error('add');
+    const rh = Math.min(120, 500 / R.length), Y0 = 250, LX = 800, RX = 1120, LEN = 560, fm = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 1 });
+    return {
+      go() {}, settle() {},
+      draw(t) {
+        const step = E.step(); text(A.name, LX - LEN / 2, 190, 44, 800, col(A.c, 1), 'center', LEN); text(B.name, RX + LEN / 2, 190, 44, 800, col(B.c, 1), 'center', LEN);
+        R.forEach((r, i) => {
+          if (r.si > step) return; const p = ease((t - r.t0 - (i ? 0 : 0)) / 1100); if (p <= 0) return; const y = Y0 + i * rh, bh = rh * .52, by = y + (rh - bh) / 2, mx = Math.max(+r.left, +r.right, 1e-9), u = String(r.unit || '');
+          const wl = +r.left / mx * LEN * p, wr = +r.right / mx * LEN * p;
+          g.fillStyle = col(A.c, .9); g.fillRect(LX - wl, by, wl, bh); g.fillStyle = col(B.c, .9); g.fillRect(RX, by, wr, bh);
+          g.globalAlpha = Math.min(1, p * 2); text(String(r.name), (LX + RX) / 2, y + rh / 2 + 11, Math.min(32, rh * .34), 700, INK, 'center', RX - LX - 30);
+          g.globalAlpha = ease((p - .7) * 3.4); text(fm(r.left) + u, LX - wl - 14, y + rh / 2 + 11, 30, 800, col(A.c, 1), 'right', 230); text(fm(r.right) + u, RX + wr + 14, y + rh / 2 + 11, 30, 800, col(B.c, 1), 'left', 230); g.globalAlpha = 1;
+        });
+        if (spec.note) text(String(spec.note), 960, Y0 + R.length * rh + 40, 22, 500, MUTE, 'center', 1500);
+      }
+    };
+  },
+
+  /* 37 채워지는 표: 가로줄과 세로줄이 만나는 칸이 차례로 채워진다 */
+  matrix(E) {
+    const { g, spec, items, N, col, text, box, ease, INK, MUTE, PANEL } = E;
+    const C = scArr(spec.cols).map(String).slice(0, 5), Rw = scArr(spec.rows).map(String).slice(0, 6), nc = C.length, nr = Rw.length; if (!nc || !nr) throw new Error('cols');
+    const ri = v => (scNum(v) ? Math.round(+v) : Rw.indexOf(String(v))), ci = v => (scNum(v) ? Math.round(+v) : C.indexOf(String(v))), cells = {};
+    const put = (r, c, v, it) => { if (r < 0 || r >= nr || c < 0 || c >= nc || v == null || v === '') return; const a = Array.isArray(v) ? v.map(String) : [String(v)]; cells[r + '_' + c] = { t: a[0], note: a[1] || '', si: it.si, t0: it.t0 + c * 200 }; };
+    items.forEach(it => { if (Array.isArray(it.cells)) { if (it.col != null && it.row == null) it.cells.forEach((v, r) => put(r, ci(it.col), v, { si: it.si, t0: it.t0 + r * 200 - ci(it.col) * 200 })); else it.cells.forEach((v, c) => put(ri(it.row), c, v, it)); } else put(ri(it.row), ci(it.col), it.text, it); });
+    const X0 = 130, LW = 290, X1 = 1790, cw = (X1 - X0 - LW) / nc, HY = 140, HH = 84, rh = Math.min(155, 500 / nr), GY = HY + HH + 12;
+    const his = spec.steps.map(s => (s.hi == null ? null : s.hi)); let hi = null;
+    return {
+      go(s, i) { hi = his[i]; }, settle() {},
+      draw(t) {
+        const step = E.step(), hr = hi == null ? -1 : ri(Array.isArray(hi) ? hi[0] : hi.row != null ? hi.row : hi), hc = hi == null ? -1 : Array.isArray(hi) ? ci(hi[1]) : hi.col != null ? ci(hi.col) : -1;
+        C.forEach((c, j) => { const x = X0 + LW + j * cw; box(x + 6, HY, cw - 12, HH, 16); g.fillStyle = col(SC_PAL[j % SC_PAL.length], .92); g.fill(); text(c, x + cw / 2, HY + HH / 2 + 13, 36, 800, col('bg', 1), 'center', cw - 40); });
+        Rw.forEach((r, i) => {
+          const y = GY + i * rh; if (i === hr && hc < 0) { box(X0, y + 4, X1 - X0, rh - 8, 14); g.fillStyle = col('hi', .16); g.fill(); }
+          g.strokeStyle = col('ink', .16); g.lineWidth = 2; g.beginPath(); g.moveTo(X0, y + rh); g.lineTo(X1, y + rh); g.stroke();
+          text(r, X0 + 24, y + rh / 2 + 11, Math.min(32, rh * .32), 800, INK, 'left', LW - 40);
+          for (let j = 0; j < nc; j++) {
+            const c = cells[i + '_' + j], x = X0 + LW + j * cw; if (i === hr && j === hc) { box(x + 6, y + 4, cw - 12, rh - 8, 14); g.fillStyle = col('hi', .2); g.fill(); g.strokeStyle = col('hi', 1); g.lineWidth = 3; g.stroke(); }
+            if (!c || c.si > step) { g.fillStyle = col('ink', .14); g.beginPath(); g.arc(x + cw / 2, y + rh / 2, 6, 0, 6.2832); g.fill(); continue; }
+            const p = ease((t - c.t0) / 550); if (p <= 0) continue; g.globalAlpha = p; const dy = (1 - p) * 14;
+            text(c.t, x + cw / 2, y + rh / 2 + (c.note ? -2 : 11) + dy, Math.min(30, rh * .3), 700, INK, 'center', cw - 30); if (c.note) text(c.note, x + cw / 2, y + rh / 2 + 30 + dy, 22, 500, MUTE, 'center', cw - 30); g.globalAlpha = 1;
+          }
+        });
+      }
+    };
+  },
+
+  /* 38 발자취: 굽은 길 위의 정거장을 한 사람이 차례로 지나간다 */
+  journey(E) {
+    const { g, spec, N, col, text, label, disc, ease, lerp, INK, MUTE, PANEL } = E;
+    const S = scArr(spec.stops).filter(s => s && s.name != null).slice(0, 8).map(s => ({ name: String(s.name), when: s.when == null ? '' : String(s.when) }));
+    const n = S.length; if (n < 2) throw new Error('stops');
+    const gap = 1440 / (n - 1), X = k => 240 + k * gap, Y = k => (k % 2 ? 530 : 400), tos = spec.steps.map((s, i) => clamp(scNum(s.to) ? Math.round(+s.to) : i, 0, n - 1)), tw = scTw(), icon = String(spec.icon || 'person');
+    const at = u => { const k = Math.min(n - 2, Math.floor(u)), f = u - k; return [lerp(X(k), X(k + 1), f), lerp(Y(k), Y(k + 1), (1 - Math.cos(f * Math.PI)) / 2)]; };
+    const path = (a, b) => { g.beginPath(); for (let u = a; ; u += .04) { const q = at(Math.min(u, b)); if (u === a) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); if (u >= b) break; } g.stroke(); };
+    return {
+      go(s, i, prev, now) { tw.set('u', tos[i], now, 600 + 700 * Math.abs(tos[i] - (prev >= 0 ? tos[prev] : tos[i])), 200, tos[i]); },
+      settle() {},
+      draw(t) {
+        const u = clamp(tw.get('u', t, 0), 0, n - 1); g.lineCap = 'round';
+        g.strokeStyle = col('ink', .28); g.lineWidth = 7; g.setLineDash([4, 16]); path(0, n - 1); g.setLineDash([]);
+        if (u > .001) { g.strokeStyle = col('hi', 1); g.lineWidth = 9; path(0, u); }
+        S.forEach((s, k) => {
+          const on = u >= k - .02, now = Math.abs(u - k) < .05, up = k % 2 === 0, x = X(k), y = Y(k), lx = clamp(x, 210, 1710), mw = Math.min(gap * 2 - 30, 430);
+          disc(x, y, now ? 20 : 15); g.fillStyle = on ? col('hi', 1) : PANEL; g.fill(); g.strokeStyle = on ? col('hi', 1) : col('ink', .5); g.lineWidth = 3.5; g.stroke();
+          g.globalAlpha = on ? 1 : .42; const y1 = up ? y - 128 : y + 62, y2 = up ? y - 92 : y + 100;
+          if (s.when) text(s.when, lx, y1, 30, 800, on ? col('hi', 1) : INK, 'center', mw); text(s.name, lx, s.when ? y2 : (up ? y - 100 : y + 70), 26, 600, INK, 'center', mw); g.globalAlpha = 1;
+        });
+        const q = at(u); scIcon(g, icon, q[0], q[1] - 44, 60, col('ink', 1), col('bg', 1));
+      }
+    };
+  }
+});
 const WIDGETS = {
   autocomplete: {
     keep: true,
@@ -2974,6 +4713,22 @@ const WIDGETS = {
   unlock: {
     // 모양은 CSS(단계 없는 카드는 늘 잠김, data-open은 열림). 단계가 있는 카드만 처음에 잠가 둔다
     init(el) { $$(':scope > [data-card]', el).forEach(c => { if (hasStep(c)) c.classList.add('hz-locked'); }); }
+  },
+  scene: {
+    // 쉬는 상태(편집·썸네일·인쇄)에서는 마지막 칸의 모습을 그려 둔다
+    build(el) {
+      el.appendChild(wpart('canvas', 'hz-sc-cv'));
+      sceneMount(el, null, -1, false);
+      const im = $(':scope > img', el);
+      if (im && !im.__hzSc) { im.__hzSc = true; im.addEventListener('load', () => { const p = SCENES.get(el); if (el.isConnected && !(p && p.live && !p.dead)) decorate(el); }); }
+    },
+    init(el) { sceneMount(el, null, null, true); },
+    play(el, delay, st) {
+      const p = SCENES.get(el);
+      if (!p || !p.live || p.dead || p.step >= 0) return delay;
+      later(delay, () => { if (p.dead || p.step >= 0) return; p.go(0); if (strength() === 'off') p.settle(); p.cv.classList.remove('hz-sc-wait'); });
+      return delay + (st === 'off' ? 0 : T(1200));
+    }
   }
 };
 
@@ -3149,6 +4904,7 @@ function stepsOf(slide) {
     [el.dataset.step, el.dataset.emphasisStep, el.dataset.exitStep].forEach(v => { const n = stepVal(v); if (!isNaN(n)) set.add(n); });
     iSteps(el).forEach(n => set.add(n)); rollSteps(el).forEach(n => set.add(n));
   });
+  sceneEls(slide).forEach(el => sceneSteps(el).forEach(n => set.add(n))); // 모션 장면의 칸도 단계다
   return [...set].sort((a, b) => a - b);
 }
 const visible = () => slides.filter(s => editing || !s.hasAttribute('data-hidden'));
@@ -3171,6 +4927,7 @@ function finalPre(slide) {
     if (el.dataset.exit && !isNaN(stepVal(el.dataset.exitStep)) && el.dataset.exit !== 'strike') el.classList.add(el.dataset.exit === 'dim' ? 'hz-dimmed' : 'hz-gone');
     if (el.dataset.roll != null) rollSet(el, rollStops(el).length - 1, false);
   });
+  sceneEls(slide).forEach(el => sceneMount(el, null, -1, true)); // 뒤로 오면 장면은 마지막 칸에서 움직인다
 }
 function finalPost(slide) {
   motionEls(slide).forEach(el => {
@@ -3209,9 +4966,11 @@ function doStep(slide, s) {
     const k = iSteps(el).indexOf(s); if (k >= 0) end = Math.max(end, stepInteract(el, true, false, k));
     const r = rollSteps(el).indexOf(s); if (r >= 0) end = Math.max(end, rollSet(el, r + 1, true));
   });
+  sceneEls(slide).forEach(el => { const i = sceneSteps(el).indexOf(s); if (i >= 0) end = Math.max(end, sceneGo(el, i + 1)); });
   return end;
 }
 function revertStep(slide, s) {
+  sceneEls(slide).forEach(el => { const i = sceneSteps(el).indexOf(s); if (i >= 0) sceneGo(el, i); });
   motionEls(slide).forEach(el => {
     const k = iSteps(el).indexOf(s); if (k >= 0) stepInteract(el, false, false, k);
     const r = rollSteps(el).indexOf(s); if (r >= 0) rollSet(el, r, false);
@@ -3940,6 +5699,7 @@ function miniOf(slide, upto) {
       if (!isNaN(xv) && done.has(xv) && el.dataset.exit !== 'strike') { if (el.dataset.exit === 'dim') el.style.opacity = '.3'; else el.style.visibility = 'hidden'; }
       if (el.dataset.roll != null && rollSteps(el).length) el.textContent = rollStops(el)[rollSteps(el).filter(v => done.has(v)).length] || el.textContent;
     });
+    sceneEls(c).forEach(el => sceneMount(el, null, sceneSteps(el).filter(n => done.has(n)).length, false));
   }
   mini.appendChild(c);
   return mini;
@@ -4647,6 +6407,7 @@ function nudge(dx, dy) {
 function startTextEdit(el, e) {
   if (!el || el.matches('img,svg,canvas,video') || (!el.textContent.trim() && el.querySelector('svg,img'))) return;
   if (el.dataset.widget === 'autocomplete') { propsTab = 'motion'; renderProps(); toast('자동완성 문장은 오른쪽 ‘모션’ 탭의 위젯 칸에서 고쳐요', 2400); return; }
+  if (el.dataset.widget === 'scene') { propsTab = 'motion'; renderProps(); toast('모션 장면의 자료는 오른쪽 ‘모션’ 탭의 위젯 칸에서 고쳐요', 2400); return; }
   stopTextEdit();
   textBefore = snap(); editingText = el;
   el.setAttribute('contenteditable', 'true');
@@ -5182,10 +6943,26 @@ function buildMotion(body, ts) {
       i.addEventListener('change', () => commit(() => { const v = i.value.trim(); if (v) wg.dataset[k] = v; else delete wg.dataset[k]; }));
       return i;
     };
-    body.append(h('h5', {}, '수업 위젯 · ' + ({ chapter: '챕터', chat: '채팅', autocomplete: '자동완성', unlock: '잠금 카드' }[wt] || wt)));
+    body.append(h('h5', {}, '수업 위젯 · ' + ({ chapter: '챕터', chat: '채팅', autocomplete: '자동완성', unlock: '잠금 카드', scene: '모션 장면' }[wt] || wt)));
     if (wt === 'chapter') body.append(F('PART 글자', txt('part', 'PART 1')), F('큰 번호', txt('num', '1')), hint('제목과 부제는 더블클릭해서 고쳐요. 슬라이드에 들어오면 색 띠 → 번호·제목 → 도형·색종이 순서로 움직여요.'));
     if (wt === 'chat') body.append(F('머리 글자', txt('title', 'AI 채팅')), hint('말풍선은 더블클릭해서 고치고, Ctrl(⌘)+클릭으로 골라 단계를 정해요. AI 답(data-from="ai")은 ‘입력 중’ 점이 먼저 보여요.'));
     if (wt === 'autocomplete') body.append(F('문장', txt('words', '띄어쓰기로 단어 구분')), F('다른 추천', txt('pool', '그리고 나는 근데')), hint('가운데 추천 단어가 차례로 눌리며 문장이 만들어져요.'));
+    if (wt === 'scene') {
+      const sc0 = $(':scope > script[type="application/json"]', wg);
+      const ta = h('textarea', { rows: '10', spellcheck: 'false', 'aria-label': '장면 자료(JSON)', style: 'width:100%;font:11px/1.45 ui-monospace,Consolas,monospace;resize:vertical' });
+      ta.value = sc0 ? sc0.textContent.trim() : '';
+      ta.addEventListener('keydown', e => e.stopPropagation());
+      ta.addEventListener('change', () => {
+        try { JSON.parse(ta.value); } catch (e) { toast('JSON 형식이 맞지 않아요 · 쉼표와 따옴표를 확인하세요', 2800); return; }
+        commit(() => {
+          let sc = $(':scope > script[type="application/json"]', wg);
+          if (!sc) { sc = h('script', { type: 'application/json' }); wg.insertBefore(sc, wg.firstChild); }
+          sc.textContent = '\n' + ta.value.trim() + '\n';
+        });
+      });
+      body.append(F('장면 자료', ta), F('둘째 칸의 단계', txt('sceneStep', '1')),
+        hint('자료(JSON)를 고친 뒤 칸 밖을 누르면 반영돼요. steps의 첫 칸은 들어올 때, 다음 칸부터는 ‘다음’을 누를 때마다 나와요. 종류와 자료 틀은 파일 맨 위 안내의 [모션 장면]에 있어요.'));
+    }
     if (wt === 'unlock') {
       const card = innerSel && innerSel.closest('[data-card]');
       if (card && wg.contains(card)) {
