@@ -902,29 +902,37 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
 .slide .c-meta { font-family: var(--font-label); font-weight: 500; font-size: 28px; letter-spacing: .08em; color: #C9CCD2; margin: 0; white-space: nowrap; text-align: right; }
 .slide .reel { pointer-events: none; }
 
-/* ── 연표: 연도 기둥 ───────────────────────────────── */
+/* ── 연표: 기둥 하나씩 크게 보기 (5장, 모프 전환) ─────────────
+   모프는 상자를 늘이고 줄이므로 글자가 든 상자는 가로세로 비율을 같게 둔다(연도 상자 너비 = 글자 크기 × 2.4).
+   기둥 바탕은 빈 상자라 비율이 달라도 된다. 사건 이름은 장마다 새로 나타난다. */
 .slide .legend { display: flex; justify-content: flex-end; gap: 32px; font-family: var(--font-body); font-weight: 600; font-size: 28px; color: var(--muted); align-items: center; white-space: nowrap; }
 .slide .legend span { display: inline-flex; align-items: center; gap: 12px; }
-.slide .legend i, .slide .col i { display: inline-block; width: 16px; height: 16px; flex: none; }
-.slide .c-red { background: var(--red); } .slide .c-blue { background: var(--blue); } .slide .c-yellow { background: var(--yellow); }
-.slide .rule-ink { background: var(--ink); }
-.slide .year { font-family: var(--font-title); font-weight: 700; font-size: 92px; line-height: 1; letter-spacing: -.04em; margin: 0; white-space: nowrap; }
-.slide .year small { font-size: .5em; color: var(--muted); letter-spacing: -.02em; margin-right: 6px; }
-.slide .col { display: flex; flex-direction: column; gap: 18px; }
-.slide .col > div { display: flex; gap: 16px; align-items: flex-start; }
-.slide .col i { margin-top: 12px; }
-.slide .col span { display: block; }
-.slide .col .m { font-family: var(--font-label); font-weight: 700; font-size: 26px; line-height: 1.2; color: var(--muted); }
-.slide .col .n { font-size: 34px; line-height: 1.25; font-weight: 700; }
-.slide .col .treaty .n { font-weight: 800; color: var(--red); }
-.slide .col .treaty .m { color: var(--red); }
-.slide .eulsa { display: flex; align-items: center; justify-content: center; font-family: var(--font-title); font-weight: 700; font-size: 42px; color: var(--red); border: 4px solid var(--red); background: var(--surface); }
-.slide .verdict { display: flex; align-items: center; padding: 0 24px; font-family: var(--font-title); font-weight: 500; font-size: 31px; color: #fff; background: var(--ink); margin: 0; white-space: nowrap; }
-.slide .verdict.red { background: var(--red); }
-.slide .final { display: flex; flex-direction: column; justify-content: center; padding: 0 34px; background: var(--red); color: #fff; }
-.slide .final .m { font-family: var(--font-label); font-weight: 700; font-size: 30px; opacity: .92; }
-.slide .final .n { font-family: var(--font-title); font-weight: 700; font-size: 76px; line-height: 1.1; letter-spacing: -.04em; }
-.slide .vline { background: var(--line); }
+.slide .legend i, .slide .ev i { display: inline-block; width: 18px; height: 18px; flex: none; }
+.slide .c-red { background: var(--red); } .slide .c-blue { background: var(--blue); } .slide .c-yellow { background: var(--yellow); } .slide .c-ink { background: var(--ink); }
+.slide .tl-panel { background: var(--surface); }
+.slide .tl-panel.n { background: #DCD8CE; }
+.slide .tl-year { font-family: var(--font-title); font-weight: 700; line-height: 1; letter-spacing: -.04em; margin: 0; white-space: nowrap; color: var(--ink); }
+.slide .tl-year.w { font-size: 140px; } .slide .tl-year.o { font-size: 110px; }
+.slide .tl-year.n { font-size: 72px; color: #6A665E; }
+.slide .tl-tag { font-family: var(--font-label); font-weight: 700; font-size: 34px; color: var(--muted); margin: 0; white-space: nowrap; }
+.slide .evs { display: flex; flex-direction: column; gap: 14px; }
+.slide .ev { display: flex; align-items: flex-start; gap: 22px; }
+.slide .ev i { margin-top: 25px; }
+.slide .ev .m { flex: none; width: 205px; font-family: var(--font-label); font-weight: 700; font-size: 34px; line-height: 67px; color: var(--muted); white-space: nowrap; }
+.slide .ev .n { font-size: 56px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; }
+.slide .ev.treaty .n, .slide .ev.treaty .m { color: var(--red); }
+.slide .eulsa { display: flex; align-items: center; justify-content: center; font-family: var(--font-title); font-weight: 700; font-size: 64px; letter-spacing: -.03em; color: var(--red); border: 5px solid var(--red); background: var(--surface); --cover-size: 72px; }
+.slide .vbar { display: flex; align-items: center; padding: 0 56px; font-family: var(--font-title); font-weight: 500; font-size: 48px; color: #fff; background: var(--ink); margin: 0; white-space: nowrap; }
+.slide .kbar { display: flex; align-items: center; justify-content: center; font-family: var(--font-title); font-weight: 700; font-size: 34px; color: #fff; background: var(--ink); margin: 0; white-space: nowrap; }
+.slide .final { display: flex; flex-direction: column; justify-content: center; padding: 0 44px; background: var(--red); color: #fff; }
+.slide .final .m { font-family: var(--font-label); font-weight: 700; font-size: 36px; line-height: 1.2; opacity: .92; }
+.slide .final .n { font-family: var(--font-title); font-weight: 700; font-size: 104px; line-height: 1.1; letter-spacing: -.04em; }
+.slide .fill { background: var(--ink); }
+.slide .fill.red { background: var(--red); }
+.slide .fill-t { margin: 0; color: #fff; font-family: var(--font-title); font-weight: 500; font-size: 40px; line-height: 1.3; }
+.slide .fill-t b { display: block; font-weight: 700; font-size: 76px; line-height: 1.1; letter-spacing: -.03em; }
+.slide .fill-t span { display: block; margin-top: 6px; }
+.slide .fill-t small { display: block; margin-top: 22px; font-weight: 700; font-size: 32px; white-space: nowrap; opacity: .92; }
 
 /* ── 사료 비교: 1904 대 1905 ───────────────────────── */
 .slide .side { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 44px 30px; color: #fff; }
@@ -986,60 +994,121 @@ html.hz-pw, html.hz-pw body { background: #e9e4d8; }
     <aside class="notes">(불을 끄고 시작) 화면이 열리면 교과서 사진들이 날짜 글자 안에서 점점 빠르게 넘어가다가, 병합 조칙 문서 위에 날짜만 남습니다. **이날 무슨 일이 있었을까?** (대답을 두세 개 듣기) ▶ 날짜가 흐려지고 제목이 뜹니다. 아래 줄은 오늘 따라갈 사건들입니다.</aside>
   </section>
 
-  <!-- ===== 36 한눈에 보는 국권 피탈 (대표 장 1: 연도 기둥) ===== -->
-  <section class="slide" data-id="s36-timeline" data-title="한눈에 보는 국권 피탈" data-transition="wipe">
-    <p class="eyebrow" style="left:124px;top:78px;width:900px" data-anim="fade">Timeline 1902 – 1910</p>
-    <h2 class="h-title" style="left:120px;top:116px;width:1000px" data-anim="fade-up">한눈에 보는 국권 피탈</h2>
-    <div class="legend" style="left:1080px;top:150px;width:720px" data-anim="fade" data-delay="500">
-      <span><i class="c-red"></i>일본의 침탈</span><span><i class="c-blue"></i>열강</span><span><i class="c-yellow"></i>대한제국의 대응</span>
+  <!-- ===== 연표 ①~④: 기둥 하나씩 크게 보기 (모프로 이어짐) → ⑤ 한눈에 보기 ===== -->
+  <section class="slide" data-id="s36-tl-1904" data-title="연표 ① 1904 · 간섭이 시작되다" data-transition="wipe">
+    <p class="eyebrow" data-morph="tl-eyebrow" style="left:124px;top:78px;width:900px">Timeline 1902 – 1910</p>
+    <h2 class="h-title" data-morph="tl-title" style="left:120px;top:116px;width:1000px">한눈에 보는 국권 피탈</h2>
+    <div class="legend" data-morph="tl-legend" style="left:1080px;top:150px;width:720px"><span><i class="c-red"></i>일본의 침탈</span><span><i class="c-blue"></i>열강</span><span><i class="c-yellow"></i>대한제국의 대응</span></div>
+    <div class="tl-panel" data-morph="tl-p1" style="left:120px;top:268px;width:978px;height:732px"></div>
+    <div class="tl-panel n" data-morph="tl-p2" style="left:1122px;top:268px;width:210px;height:732px"></div>
+    <div class="tl-panel n" data-morph="tl-p3" style="left:1356px;top:268px;width:210px;height:732px"></div>
+    <div class="tl-panel n" data-morph="tl-p4" style="left:1590px;top:268px;width:210px;height:732px"></div>
+    <h3 class="tl-year w" data-morph="tl-y1" style="left:176px;top:300px;width:336px">1904</h3>
+    <h3 class="tl-year n" data-morph="tl-y2" style="left:1140.6px;top:300px;width:172.8px">1905</h3>
+    <h3 class="tl-year n" data-morph="tl-y3" style="left:1374.6px;top:300px;width:172.8px">1907</h3>
+    <h3 class="tl-year n" data-morph="tl-y4" style="left:1608.6px;top:300px;width:172.8px">1910</h3>
+    <p class="tl-tag" style="left:532px;top:392px;width:420px">1902 – 1904</p>
+    <div class="evs" style="left:176px;top:470px;width:866px" data-anim="stagger" data-gap="180" data-delay="200">
+      <div class="ev"><i class="c-blue"></i><span class="m">1902. 1.</span><span class="n">제1차 영·일 동맹</span></div>
+      <div class="ev"><i class="c-yellow"></i><span class="m">1904. 1.</span><span class="n">국외 중립 선언</span></div>
+      <div class="ev"><i class="c-blue"></i><span class="m">1904. 2.</span><span class="n">러·일 전쟁</span></div>
     </div>
-    <div class="rule-ink" style="left:120px;top:262px;width:1680px;height:6px" data-anim="wipe" data-delay="800" data-duration="900"></div>
-    <div class="vline" style="left:535px;top:300px;width:2px;height:560px" data-anim="fade" data-delay="1300"></div>
-    <div class="vline" style="left:965px;top:300px;width:2px;height:560px" data-anim="fade" data-delay="1500"></div>
-    <div class="vline" style="left:1395px;top:300px;width:2px;height:560px" data-anim="fade" data-delay="1700"></div>
+    <div class="evs" style="left:176px;top:714px;width:866px" data-anim="stagger" data-gap="220" data-step="1">
+      <div class="ev treaty"><i class="c-red"></i><span class="m">1904. 2.</span><span class="n">한·일 의정서</span></div>
+      <div class="ev treaty"><i class="c-red"></i><span class="m">1904. 8.</span><span class="n">제1차 한·일 협약</span></div>
+    </div>
+    <p class="vbar" style="left:120px;top:904px;width:978px;height:96px" data-anim="wipe" data-step="2">간섭이 시작되다</p>
+    <aside class="notes">교과서 134~135쪽 연표를 연도 기둥 네 개로 나눠 하나씩 크게 봅니다. 첫 기둥, 1902년부터 1904년까지. 대한제국은 **중립을 선언했지만** 러·일 전쟁이 일어납니다. ▶ 전쟁 중에 일본은 한·일 의정서와 제1차 한·일 협약을 강요합니다(붉은 글씨는 일본이 맺게 한 조약). ▶ 아래 검은 띠가 이 기간에 빼앗긴 것입니다. 간섭이 시작되었습니다. ▶ (다음 기둥으로 넘어갑니다)</aside>
+  </section>
 
-    <!-- 1902~1904 -->
-    <h3 class="year" style="left:125px;top:300px;width:390px" data-anim="fade-up" data-step="1"><small>1902–</small>1904</h3>
-    <div class="col" style="left:125px;top:420px;width:390px" data-anim="stagger" data-gap="160" data-step="1" data-delay="250">
-      <div><i class="c-blue"></i><span><span class="m">1902. 1.</span><span class="n">제1차 영·일 동맹</span></span></div>
-      <div><i class="c-yellow"></i><span><span class="m">1904. 1.</span><span class="n">국외 중립 선언</span></span></div>
-      <div><i class="c-blue"></i><span><span class="m">1904. 2.</span><span class="n">러·일 전쟁</span></span></div>
-      <div class="treaty"><i class="c-red"></i><span><span class="m">1904. 2.</span><span class="n">한·일 의정서</span></span></div>
-      <div class="treaty"><i class="c-red"></i><span><span class="m">1904. 8.</span><span class="n">제1차 한·일 협약</span></span></div>
-    </div>
-    <p class="verdict" style="left:125px;top:890px;width:390px;height:72px" data-anim="wipe" data-step="1" data-delay="1300">간섭이 시작되다</p>
+  <section class="slide" data-id="s36-tl-1905" data-title="연표 ② 1905 · 외교권을 빼앗기다" data-transition="morph">
+    <p class="eyebrow" data-morph="tl-eyebrow" style="left:124px;top:78px;width:900px">Timeline 1902 – 1910</p>
+    <h2 class="h-title" data-morph="tl-title" style="left:120px;top:116px;width:1000px">한눈에 보는 국권 피탈</h2>
+    <div class="legend" data-morph="tl-legend" style="left:1080px;top:150px;width:720px"><span><i class="c-red"></i>일본의 침탈</span><span><i class="c-blue"></i>열강</span><span><i class="c-yellow"></i>대한제국의 대응</span></div>
+    <div class="tl-panel n" data-morph="tl-p1" style="left:120px;top:268px;width:210px;height:732px"></div>
+    <div class="tl-panel" data-morph="tl-p2" style="left:354px;top:268px;width:978px;height:732px"></div>
+    <div class="tl-panel n" data-morph="tl-p3" style="left:1356px;top:268px;width:210px;height:732px"></div>
+    <div class="tl-panel n" data-morph="tl-p4" style="left:1590px;top:268px;width:210px;height:732px"></div>
+    <h3 class="tl-year n" data-morph="tl-y1" style="left:138.6px;top:300px;width:172.8px">1904</h3>
+    <h3 class="tl-year w" data-morph="tl-y2" style="left:410px;top:300px;width:336px">1905</h3>
+    <h3 class="tl-year n" data-morph="tl-y3" style="left:1374.6px;top:300px;width:172.8px">1907</h3>
+    <h3 class="tl-year n" data-morph="tl-y4" style="left:1608.6px;top:300px;width:172.8px">1910</h3>
+    <p class="kbar" data-morph="tl-k1" style="left:120px;top:904px;width:210px;height:96px">간섭</p>
+    <div class="ev" style="left:410px;top:470px;width:866px" data-anim="fade-right" data-delay="300"><i class="c-blue"></i><span class="m">1905. 7.</span><span class="n">가쓰라·태프트 밀약</span></div>
+    <div class="ev" style="left:410px;top:551px;width:866px" data-anim="fade-right" data-delay="500"><i class="c-blue"></i><span class="m">1905. 8.</span><span class="n">제2차 영·일 동맹</span></div>
+    <div class="ev" style="left:410px;top:632px;width:866px" data-anim="fade-right" data-delay="700"><i class="c-blue"></i><span class="m">1905. 9.</span><span class="n">포츠머스 조약</span></div>
+    <div class="ev treaty" style="left:410px;top:726px;width:300px" data-anim="fade" data-step="1"><i class="c-red"></i><span class="m">1905. 11.</span></div>
+    <div class="eulsa" style="left:681px;top:700px;width:520px;height:120px" data-anim="pop" data-step="1" data-delay="250" data-interact="reveal" data-cover-text="?">을사늑약</div>
+    <p class="vbar" style="left:354px;top:904px;width:978px;height:96px" data-anim="wipe" data-step="2">외교권을 빼앗기다</p>
+    <aside class="notes">1905년. 미국(7월), 영국(8월), 러시아(9월)가 차례로 일본의 한국 지배를 인정합니다. 세 나라 모두 대한제국과는 의논하지 않았습니다. ▶ 그리고 11월. 이 조약은 무엇일까? (예측 두세 개 듣기) ▶ 을사늑약. ▶ 외교권을 빼앗깁니다.</aside>
+  </section>
 
-    <!-- 1905 -->
-    <h3 class="year" style="left:555px;top:300px;width:390px" data-anim="fade-up" data-step="2">1905</h3>
-    <div class="col" style="left:555px;top:420px;width:390px" data-anim="stagger" data-gap="160" data-step="2" data-delay="250">
-      <div><i class="c-blue"></i><span><span class="m">1905. 7.</span><span class="n">가쓰라·태프트 밀약</span></span></div>
-      <div><i class="c-blue"></i><span><span class="m">1905. 8.</span><span class="n">제2차 영·일 동맹</span></span></div>
-      <div><i class="c-blue"></i><span><span class="m">1905. 9.</span><span class="n">포츠머스 조약</span></span></div>
+  <section class="slide" data-id="s36-tl-1907" data-title="연표 ③ 1907 · 내정과 군대를 빼앗기다" data-transition="morph">
+    <p class="eyebrow" data-morph="tl-eyebrow" style="left:124px;top:78px;width:900px">Timeline 1902 – 1910</p>
+    <h2 class="h-title" data-morph="tl-title" style="left:120px;top:116px;width:1000px">한눈에 보는 국권 피탈</h2>
+    <div class="legend" data-morph="tl-legend" style="left:1080px;top:150px;width:720px"><span><i class="c-red"></i>일본의 침탈</span><span><i class="c-blue"></i>열강</span><span><i class="c-yellow"></i>대한제국의 대응</span></div>
+    <div class="tl-panel n" data-morph="tl-p1" style="left:120px;top:268px;width:210px;height:732px"></div>
+    <div class="tl-panel n" data-morph="tl-p2" style="left:354px;top:268px;width:210px;height:732px"></div>
+    <div class="tl-panel" data-morph="tl-p3" style="left:588px;top:268px;width:978px;height:732px"></div>
+    <div class="tl-panel n" data-morph="tl-p4" style="left:1590px;top:268px;width:210px;height:732px"></div>
+    <h3 class="tl-year n" data-morph="tl-y1" style="left:138.6px;top:300px;width:172.8px">1904</h3>
+    <h3 class="tl-year n" data-morph="tl-y2" style="left:372.6px;top:300px;width:172.8px">1905</h3>
+    <h3 class="tl-year w" data-morph="tl-y3" style="left:644px;top:300px;width:336px">1907</h3>
+    <h3 class="tl-year n" data-morph="tl-y4" style="left:1608.6px;top:300px;width:172.8px">1910</h3>
+    <p class="kbar" data-morph="tl-k1" style="left:120px;top:904px;width:210px;height:96px">간섭</p>
+    <p class="kbar" data-morph="tl-k2" style="left:354px;top:904px;width:210px;height:96px">외교권</p>
+    <div class="ev" style="left:644px;top:470px;width:866px" data-anim="fade-up" data-delay="300"><i class="c-yellow"></i><span class="m">1907. 6.</span><span class="n">헤이그 특사 파견</span></div>
+    <div class="evs" style="left:644px;top:551px;width:866px" data-anim="stagger" data-gap="260" data-step="1">
+      <div class="ev treaty"><i class="c-red"></i><span class="m">1907. 7.</span><span class="n">고종 강제 퇴위,<br>한·일 신협약</span></div>
+      <div class="ev"><i class="c-red"></i><span class="m">1907. 8.</span><span class="n">군대 강제 해산</span></div>
     </div>
-    <div class="col" style="left:555px;top:690px;width:390px" data-anim="fade" data-step="3">
-      <div class="treaty"><i class="c-red"></i><span><span class="m">1905. 11.</span></span></div>
-    </div>
-    <div class="eulsa" style="left:587px;top:734px;width:300px;height:100px" data-anim="pop" data-step="3" data-delay="250" data-interact="reveal" data-cover-text="?">을사늑약</div>
-    <p class="verdict" style="left:555px;top:890px;width:390px;height:72px" data-anim="wipe" data-step="4" data-delay="700">외교권을 빼앗기다</p>
+    <p class="vbar" style="left:588px;top:904px;width:978px;height:96px" data-anim="wipe" data-step="2">내정과 군대를 빼앗기다</p>
+    <aside class="notes">1907년 6월, 고종은 헤이그 만국 평화 회의에 특사를 보내 을사늑약이 무효임을 알리려 합니다. ▶ 일본은 이를 구실로 고종을 강제로 물러나게 하고, 한·일 신협약을 맺게 한 뒤 군대까지 해산합니다. ▶ 내정과 군대를 빼앗깁니다.</aside>
+  </section>
 
-    <!-- 1907 -->
-    <h3 class="year" style="left:985px;top:300px;width:390px" data-anim="fade-up" data-step="5">1907</h3>
-    <div class="col" style="left:985px;top:420px;width:390px" data-anim="stagger" data-gap="200" data-step="5" data-delay="250">
-      <div><i class="c-yellow"></i><span><span class="m">1907. 6.</span><span class="n">헤이그 특사 파견</span></span></div>
-      <div class="treaty"><i class="c-red"></i><span><span class="m">1907. 7.</span><span class="n">고종 강제 퇴위,<br>한·일 신협약</span></span></div>
-      <div><i class="c-red"></i><span><span class="m">1907. 8.</span><span class="n">군대 강제 해산</span></span></div>
-    </div>
-    <p class="verdict" style="left:985px;top:890px;width:390px;height:72px" data-anim="wipe" data-step="5" data-delay="1200">내정과 군대를 빼앗기다</p>
+  <section class="slide" data-id="s36-tl-1910" data-title="연표 ④ 1910 · 나라를 빼앗기다" data-transition="morph">
+    <p class="eyebrow" data-morph="tl-eyebrow" style="left:124px;top:78px;width:900px">Timeline 1902 – 1910</p>
+    <h2 class="h-title" data-morph="tl-title" style="left:120px;top:116px;width:1000px">한눈에 보는 국권 피탈</h2>
+    <div class="legend" data-morph="tl-legend" style="left:1080px;top:150px;width:720px"><span><i class="c-red"></i>일본의 침탈</span><span><i class="c-blue"></i>열강</span><span><i class="c-yellow"></i>대한제국의 대응</span></div>
+    <div class="tl-panel n" data-morph="tl-p1" style="left:120px;top:268px;width:210px;height:732px"></div>
+    <div class="tl-panel n" data-morph="tl-p2" style="left:354px;top:268px;width:210px;height:732px"></div>
+    <div class="tl-panel n" data-morph="tl-p3" style="left:588px;top:268px;width:210px;height:732px"></div>
+    <div class="tl-panel" data-morph="tl-p4" style="left:822px;top:268px;width:978px;height:732px"></div>
+    <h3 class="tl-year n" data-morph="tl-y1" style="left:138.6px;top:300px;width:172.8px">1904</h3>
+    <h3 class="tl-year n" data-morph="tl-y2" style="left:372.6px;top:300px;width:172.8px">1905</h3>
+    <h3 class="tl-year n" data-morph="tl-y3" style="left:606.6px;top:300px;width:172.8px">1907</h3>
+    <h3 class="tl-year w" data-morph="tl-y4" style="left:878px;top:300px;width:336px">1910</h3>
+    <p class="kbar" data-morph="tl-k1" style="left:120px;top:904px;width:210px;height:96px">간섭</p>
+    <p class="kbar" data-morph="tl-k2" style="left:354px;top:904px;width:210px;height:96px">외교권</p>
+    <p class="kbar" data-morph="tl-k3" style="left:588px;top:904px;width:210px;height:96px">내정·군대</p>
+    <div class="ev" style="left:878px;top:470px;width:866px" data-anim="fade-right" data-delay="300"><i class="c-red"></i><span class="m">이후</span><span class="n">사법권·경찰권 장악</span></div>
+    <div class="ev treaty" style="left:878px;top:551px;width:866px" data-anim="fade-right" data-step="1"><i class="c-red"></i><span class="m">1910. 8. 22.</span><span class="n">한·일 병합 조약</span></div>
+    <div class="final" style="left:878px;top:662px;width:866px;height:210px" data-anim="pop" data-step="2"><span class="m">1910. 8. 29.</span><span class="n">국권 피탈</span></div>
+    <p class="vbar" style="left:822px;top:904px;width:978px;height:96px" data-anim="wipe" data-step="2" data-delay="700">나라를 빼앗기다</p>
+    <aside class="notes">1910년. 일본은 사법권과 경찰권까지 빼앗습니다. ▶ 8월 22일, 한·일 병합 조약. ▶ 8월 29일 조약이 공포되면서 나라를 빼앗깁니다. 국권 피탈.</aside>
+  </section>
 
-    <!-- 1910 -->
-    <h3 class="year" style="left:1415px;top:300px;width:390px" data-anim="fade-up" data-step="6">1910</h3>
-    <div class="col" style="left:1415px;top:420px;width:390px" data-anim="stagger" data-gap="200" data-step="6" data-delay="250">
-      <div><i class="c-red"></i><span><span class="m">이후</span><span class="n">사법권·경찰권 장악</span></span></div>
-      <div class="treaty"><i class="c-red"></i><span><span class="m">1910. 8. 22.</span><span class="n">한·일 병합 조약</span></span></div>
-    </div>
-    <div class="final" style="left:1415px;top:630px;width:390px;height:230px" data-anim="pop" data-step="6" data-delay="900" data-emphasis="pulse" data-emphasis-step="7"><span class="m">1910. 8. 29.</span><span class="n">국권 피탈</span></div>
-    <p class="verdict" style="left:1415px;top:890px;width:390px;height:72px" data-anim="wipe" data-step="6" data-delay="1500">나라를 빼앗기다</p>
-    <aside class="notes">교과서 134~135쪽 연표를 연도별 기둥 네 개로 정리했습니다. ▶ 1902년부터 1904년까지. **중립을 선언했는데도** 러·일 전쟁이 일어나고 일본은 의정서와 협약을 강요합니다. 아래 검은 띠가 이 기간에 빼앗긴 것입니다. ▶ 1905년, 미국·영국·러시아가 차례로 일본의 한국 지배를 인정합니다. 세 나라 모두 대한제국과는 의논하지 않았습니다. ▶ 그리고 11월. 이 조약은 무엇일까? (예측 듣기) ▶ 을사늑약. 외교권을 빼앗깁니다. ▶ 1907년, 헤이그 특사 파견을 구실로 고종이 강제로 물러나고, 한·일 신협약과 군대 해산이 이어집니다. ▶ 1910년, 사법권과 경찰권까지 빼앗긴 뒤 8월 22일 병합 조약, 8월 29일 공포. ▶ 하루 만에 일어난 일이었을까? (붉은 판이 두근)</aside>
+  <section class="slide" data-id="s36-timeline" data-title="⑤ 한눈에 보는 국권 피탈" data-transition="morph">
+    <p class="eyebrow" data-morph="tl-eyebrow" style="left:124px;top:78px;width:900px">Timeline 1902 – 1910</p>
+    <h2 class="h-title" data-morph="tl-title" style="left:120px;top:116px;width:1000px">한눈에 보는 국권 피탈</h2>
+    <div class="legend" style="left:1080px;top:150px;width:720px"><span><i class="c-ink"></i>막대 높이 · 그때까지 빼앗긴 것</span></div>
+    <div class="tl-panel" data-morph="tl-p1" style="left:120px;top:268px;width:402px;height:732px"></div>
+    <div class="tl-panel" data-morph="tl-p2" style="left:546px;top:268px;width:402px;height:732px"></div>
+    <div class="tl-panel" data-morph="tl-p3" style="left:972px;top:268px;width:402px;height:732px"></div>
+    <div class="tl-panel" data-morph="tl-p4" style="left:1398px;top:268px;width:402px;height:732px"></div>
+    <h3 class="tl-year o" data-morph="tl-y1" style="left:156px;top:300px;width:264px">1904</h3>
+    <h3 class="tl-year o" data-morph="tl-y2" style="left:582px;top:300px;width:264px">1905</h3>
+    <h3 class="tl-year o" data-morph="tl-y3" style="left:1008px;top:300px;width:264px">1907</h3>
+    <h3 class="tl-year o" data-morph="tl-y4" style="left:1434px;top:300px;width:264px">1910</h3>
+    <div class="fill" style="left:120px;top:800px;width:402px;height:200px" data-anim="bar-grow" data-axis="y" data-delay="300"></div>
+    <div class="fill" style="left:546px;top:690px;width:402px;height:310px" data-anim="bar-grow" data-axis="y" data-delay="850"></div>
+    <div class="fill" style="left:972px;top:580px;width:402px;height:420px" data-anim="bar-grow" data-axis="y" data-delay="1400"></div>
+    <div class="fill red" style="left:1398px;top:470px;width:402px;height:530px" data-anim="bar-grow" data-axis="y" data-delay="1950"></div>
+    <p class="fill-t" style="left:152px;top:826px;width:338px" data-anim="fade" data-delay="680"><b>간섭</b><span>간섭이 시작되다</span></p>
+    <p class="fill-t" style="left:578px;top:716px;width:338px" data-anim="fade" data-delay="1230"><b>외교권</b><span>외교권을 빼앗기다</span></p>
+    <p class="fill-t" style="left:1004px;top:606px;width:338px" data-anim="fade" data-delay="1780"><b>내정·군대</b><span>내정과 군대를 빼앗기다</span></p>
+    <p class="fill-t" style="left:1430px;top:496px;width:338px" data-anim="fade" data-delay="2330" data-emphasis="pulse" data-emphasis-step="1"><b>나라</b><span>나라를 빼앗기다</span><small>1910. 8. 29. 국권 피탈</small></p>
+    <aside class="notes">네 기둥을 다시 한 화면에 모았습니다. 막대가 높을수록 그때까지 빼앗긴 것이 많습니다. 간섭 → 외교권 → 내정·군대 → 나라. **하루 만에 일어난 일이었을까?** (대답 듣기) ▶ (붉은 기둥의 글자가 두근) 1904년부터 1910년까지, 6년에 걸쳐 하나씩 빼앗겼습니다.</aside>
   </section>
 
   <!-- ===== 20~21 사료 비교: 1904 대 1905 (대표 장 2) ===== -->
