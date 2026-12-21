@@ -11,7 +11,7 @@
  교과서 그림은 저작권 때문에 저장소판에는 자리표시(data-placeholder)만 있다. 선생님 컴퓨터용 파일에만 그림을 넣는다.
 -->
 <style id="hz-engine-style">
-/* ===== ENGINE v3.9 ===== */
+/* ===== ENGINE v4.0 ===== */
 /* HTMLzip 슬라이드 엔진 스타일
    - 필통·메뉴·필기·편집 UI와 모션 동작에 필요한 최소 스타일만 담는다.
    - 슬라이드의 외형(글자·색·배경)은 덱 디자인이 정한다.
@@ -1478,12 +1478,12 @@ svg.ic { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: ro
 </section>
 </main>
 <script id="hz-engine-script">
-// ===== ENGINE v3.9 =====
+// ===== ENGINE v4.0 =====
 // HTMLzip 슬라이드 엔진: 이동·필기·칠판·타이머·뽑기·화면 가리기·발표자 창·전체 화면·모션·수업 위젯·모션 장면·상호작용·편집·그림 넣기·저장·점검
 // 디자인은 정하지 않는다. 덱 디자인의 CSS 변수(--bg, --fg, --muted, --accent, --accent-2)를 읽어 쓴다.
 (() => {
 'use strict';
-const VERSION = '3.9';
+const VERSION = '4.0';
 if (window.__hzEngine) return;
 window.__hzEngine = VERSION;
 
@@ -3464,18 +3464,18 @@ const SCENE_KIND = {
 
   /* 5 전후 변형: 같은 상자가 새 구조로 옮겨 간다 */
   morph(E) {
-    const { g, spec, col, text, label, box, ease, INK, MUTE, PANEL } = E;
+    const { g, spec, N, col, text, label, box, ease, INK, MUTE, PANEL } = E;
     const B = scArr(spec.boxes).filter(b => b && b.id != null).slice(0, 16).map(b => Object.assign({}, b, { id: String(b.id), name: String(b.name == null ? b.id : b.name), x: 960, y: 420, w: 260, al: 0 }));
     if (!B.length) throw new Error('boxes');
     const byId = {}; B.forEach(b => { byId[b.id] = b; });
     const lay = st => {
       const rows = {}; B.forEach(b => { if (Number.isInteger(b[st])) (rows[b[st]] = rows[b[st]] || []).push(b); });
-      const nR = Math.max(0, ...Object.keys(rows).map(Number)) + 1, rh = Math.min(175, 520 / nR), out = {};
-      Object.keys(rows).forEach(r => { const list = rows[r], sp = Math.min(400, 1640 / list.length); list.forEach((b, i) => { out[b.id] = { x: 960 + (i - (list.length - 1) / 2) * sp, y: 225 + r * rh, w: Math.min(330, sp - 40) }; }); });
+      const nR = Math.max(0, ...Object.keys(rows).map(Number)) + 1, rh = Math.min(172, 470 / nR), out = {};
+      Object.keys(rows).forEach(r => { const list = rows[r], sp = Math.min(480, 1640 / list.length); list.forEach((b, i) => { out[b.id] = { x: 960 + (i - (list.length - 1) / 2) * sp, y: 236 + r * rh, w: Math.min(440, sp - 36) }; }); });
       return out;
     };
     const LA = lay('a'), LB = lay('b'); let st = '', foc = null, ts = 0;
-    const lost = B.filter(b => LA[b.id] && !LB[b.id]), GONE = {}; lost.forEach((b, i) => { GONE[b.id] = { x: 960 + (i - (lost.length - 1) / 2) * 340, y: 705, w: 280 }; });
+    const lost = B.filter(b => LA[b.id] && !LB[b.id]), GONE = {}; lost.forEach((b, i) => { GONE[b.id] = { x: 960 + (i - (lost.length - 1) / 2) * 460, y: 742, w: 400 }; });
     B.forEach(b => { const q = LA[b.id] || LB[b.id]; if (q) { b.x = q.x; b.y = q.y; b.w = q.w; } });
     const L = spec.labels || {};
     return {
@@ -3490,17 +3490,20 @@ const SCENE_KIND = {
         B.forEach(b => {
           const pa = byId[st === 'a' ? b.parentA : b.parentB]; if (!pa || !Lc[b.id] || !Lc[pa.id]) return;
           g.globalAlpha = Math.min(b.al, pa.al) * ease((t - ts - 700) / 800); g.strokeStyle = col('ink', .45); g.lineWidth = 2.5;
-          const my = (pa.y + b.y) / 2; g.beginPath(); g.moveTo(pa.x, pa.y + 44); g.lineTo(pa.x, my); g.lineTo(b.x, my); g.lineTo(b.x, b.y - 44); g.stroke();
+          const my = (pa.y + b.y) / 2; g.beginPath(); g.moveTo(pa.x, pa.y + 60); g.lineTo(pa.x, my); g.lineTo(b.x, my); g.lineTo(b.x, b.y - 60); g.stroke();
         });
         B.forEach(b => {
           if (b.al < .01) return; const gone = !Lc[b.id], fresh = st === 'b' && !LA[b.id] && !gone;
-          g.globalAlpha = b.al; box(b.x - b.w / 2, b.y - 44, b.w, 88, 14); g.fillStyle = PANEL;
+          g.globalAlpha = b.al; box(b.x - b.w / 2, b.y - 60, b.w, 120, 16); g.fillStyle = PANEL;
           if (fresh) { g.shadowColor = col('hi', .9); g.shadowBlur = 22 + 10 * Math.sin(t * .004); } g.fill(); g.shadowBlur = 0;
           g.setLineDash(gone ? [10, 8] : []); g.strokeStyle = col(fresh ? 'hi' : (b.color || 'blue'), 1); g.lineWidth = 3.5; g.stroke(); g.setLineDash([]);
-          text(b.name, b.x, b.y + (b.note ? -1 : 12), 33, 700, INK, 'center', b.w - 24); if (b.note) text(String(b.note), b.x, b.y + 30, 22, 400, MUTE, 'center', b.w - 20);
-          if (gone || fresh) { g.globalAlpha = b.al; g.fillStyle = col(gone ? 'red' : 'hi', 1); label(gone ? (L.gone || '없어짐') : (L.fresh || '새로 생김'), b.x, b.y + 74, 24, 'center'); }
+          text(b.name, b.x, b.y + (b.note ? -4 : 16), 46, 700, INK, 'center', b.w - 24); if (b.note) text(String(b.note), b.x, b.y + 38, 30, 500, MUTE, 'center', b.w - 20);
+          if (gone || fresh) { g.globalAlpha = b.al; g.fillStyle = col(gone ? 'red' : 'hi', 1); label(gone ? (L.gone || '없어짐') : (L.fresh || '새로 생김'), b.x, b.y + 98, 32, 'center'); }
         });
-        g.globalAlpha = 1; text(String((st === 'a' ? L.a : L.b) || (st === 'a' ? '바뀌기 전' : '바뀐 뒤')), 1810, 138, 38, 800, col('hi', 1), 'right');
+        // v4.0: 지금 상태 이름표를 왼쪽 위 큰 색 칩으로 (바뀌기 전 = 파랑, 바뀐 뒤 = 강조색)
+        const nm = String((st === 'a' ? L.a : L.b) || (st === 'a' ? '바뀌기 전' : '바뀐 뒤')), cc = N[st === 'a' ? L.colorA : L.colorB] ? (st === 'a' ? L.colorA : L.colorB) : (st === 'a' ? 'blue' : 'hi'), la = ease((t - ts) / 500);
+        g.font = `800 48px ${E.FONT}`; const cw = g.measureText(nm).width + 56, cx = Math.max(E.vx0 + 24, 60);
+        g.globalAlpha = la; box(cx - (1 - la) * 30, 96, cw, 80, 12); g.fillStyle = col(cc, 1); g.fill(); text(nm, cx - (1 - la) * 30 + 28, 153, 48, 800, col('bg', 1), 'left'); g.globalAlpha = 1;
       }
     };
   },
@@ -4616,26 +4619,59 @@ Object.assign(SCENE_KIND, {
 
   /* 31 도미노: 한 사건이 넘어지며 다음 사건을 차례로 쓰러뜨린다 */
   domino(E) {
-    const { g, spec, N, col, text, label, ease, lerp, cl, INK, MUTE, PANEL } = E;
+    // v4.0: 진짜 도미노처럼 검은 패에 흰 점·가운데 선·옆면 두께, 넘어진 패는 강조색, 맞은 패는 살짝 흔들림.
+    // "labels":"fall"이면 이름은 그 패가 넘어질 때 나타나고 연도(note)는 처음부터 보인다.
+    const { g, spec, col, text, box, INK, MUTE, PANEL, FONT } = E;
     const T = scArr(spec.tiles).filter(q => q && q.name != null).slice(0, 8).map(q => ({ name: String(q.name), note: q.note == null ? '' : String(q.note) }));
     const n = T.length; if (n < 2) throw new Error('tiles');
-    const gap = Math.min(250, 1420 / (n - 1)), X0 = 960 - gap * (n - 1) / 2, W = 50, Hh = 250, BASE = 680, th = Math.asin(Math.min(1, (gap - W) / Hh)), fallen = spec.steps.map((s, i) => clamp(scNum(s.fall) ? Math.round(+s.fall) : i, 0, n));
-    const tw = scTw();
+    const W = 84, Hh = 330, D = 16, BASE = 690, gap = Math.min(300, (1780 - Hh - W) / (n - 1)), X0 = (1920 - (gap * (n - 1) + Hh + W)) / 2 + W / 2;
+    const th = Math.asin(Math.min(1, (gap - W) / Hh)), late = spec.labels === 'fall';
+    const fallen = spec.steps.map((s, i) => clamp(scNum(s.fall) ? Math.round(+s.fall) : i, 0, n));
+    const tw = scTw(), hit = [];
+    const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+    const TOP = [6, 5, 4, 3, 2, 6, 5, 4], BOT = [3, 1, 6, 2, 5, 4, 1, 3];
     return {
-      go(s, i, prev, now) { const f = fallen[i], pf = prev >= 0 ? fallen[prev] : f; T.forEach((_, k) => tw.set('f' + k, k < f ? 1 : 0, now, 700, k < f && k >= pf ? 250 + (k - pf) * 520 : 0, 0)); },
+      go(s, i, prev, now) {
+        const f = fallen[i], pf = prev >= 0 ? fallen[prev] : f;
+        T.forEach((_, k) => {
+          const d = k < f && k >= pf ? 250 + (k - pf) * 520 : 0;
+          tw.set('f' + k, k < f ? 1 : 0, now, 700, d, 0);
+          tw.set('L' + k, k < f || !late ? 1 : 0, now, 420, k < f && k >= pf ? d + 380 : 0, late ? 0 : 1);
+          if (k < f && k >= pf) hit[k + 1] = now + d + 640; else if (k >= f) hit[k + 1] = 0;
+        });
+      },
       settle() {},
       draw(t) {
-        g.strokeStyle = col('ink', .45); g.lineWidth = 3; g.beginPath(); g.moveTo(X0 - 120, BASE); g.lineTo(X0 + gap * (n - 1) + 300, BASE); g.stroke();
+        g.strokeStyle = col('ink', .5); g.lineWidth = 5; g.beginPath(); g.moveTo(X0 - W - 80, BASE); g.lineTo(Math.min(1900, X0 + gap * (n - 1) + Hh + 60), BASE); g.stroke();
         T.forEach((q, k) => {
-          const f = tw.get('f' + k, t), e = f * f, an = (k === n - 1 ? Math.PI / 2 : th) * e, x = X0 + k * gap, on = f > .5;
-          g.save(); g.translate(x + W / 2, BASE); g.rotate(an); g.beginPath(); if (g.roundRect) g.roundRect(-W, -Hh, W, Hh, 8); else g.rect(-W, -Hh, W, Hh);
-          g.fillStyle = on ? col('hi', .95) : PANEL; g.fill(); g.strokeStyle = on ? col('hi', 1) : col('ink', .6); g.lineWidth = 3.5; g.stroke();
-          g.fillStyle = on ? col('bg', .9) : col('ink', .5); for (let d = 0; d < 2; d++) { g.beginPath(); g.arc(-W / 2, -Hh * (d ? .3 : .7), 6, 0, 6.2832); g.fill(); }
+          const f = tw.get('f' + k, t), e = f * f, x = X0 + k * gap, on = f > .5;
+          let an = (k === n - 1 ? Math.PI / 2 : th) * e;
+          const dt = hit[k] ? t - hit[k] : -1;
+          if (f < .02 && dt > 0 && dt < 900) an += .09 * Math.sin(dt / 900 * Math.PI * 3) * (1 - dt / 900);
+          const face = on ? col('hi', 1) : col('ink', 1);
+          g.save(); g.translate(x + W / 2, BASE); g.rotate(an);
+          // 옆면과 윗면 (두께)
+          g.beginPath(); g.moveTo(0, -Hh); g.lineTo(D, -Hh - D * .7); g.lineTo(D, -D * .7); g.lineTo(0, 0); g.closePath(); g.fillStyle = face; g.fill(); g.fillStyle = 'rgba(0,0,0,.38)'; g.fill();
+          g.beginPath(); g.moveTo(-W, -Hh); g.lineTo(-W + D, -Hh - D * .7); g.lineTo(D, -Hh - D * .7); g.lineTo(0, -Hh); g.closePath(); g.fillStyle = face; g.fill(); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill();
+          // 앞면, 가운데 선, 점
+          box(-W, -Hh, W, Hh, 10); g.fillStyle = face; g.fill();
+          g.strokeStyle = col('bg', .75); g.lineWidth = 4; g.beginPath(); g.moveTo(-W + 12, -Hh / 2); g.lineTo(-12, -Hh / 2); g.stroke();
+          g.fillStyle = col('bg', .95);
+          [[TOP[k % 8], -Hh * .75], [BOT[k % 8], -Hh * .25]].forEach(([c, cy]) => PIP[c].forEach(([px, py]) => { g.beginPath(); g.arc(-W / 2 + px * W * .27, cy + py * Hh * .14, 8, 0, 6.2832); g.fill(); }));
           g.restore();
-          const up = k % 2 === 0, ly = up ? 170 : 222, lx = clamp(x, 250, 1670);
-          g.strokeStyle = col(on ? 'hi' : 'ink', on ? .9 : .3); g.lineWidth = 2; g.beginPath(); g.moveTo(x, ly + 12); g.lineTo(x, BASE - Hh - 10); g.stroke();
-          g.fillStyle = on ? col('hi', 1) : INK; label(q.name, lx, ly, 27, 'center');
-          if (q.note) text(q.note, x, BASE + 44, 22, 500, MUTE, 'center', gap - 10);
+          // 이름표 (위아래 두 줄로 엇갈림)
+          const la = tw.get('L' + k, t, late ? 0 : 1);
+          if (la > .01) {
+            const up = k % 2 === 0, ly = up ? 150 : 246;
+            g.font = `700 46px ${FONT}`; const cw = g.measureText(q.name).width + 44, lx = clamp(x, cw / 2 + 16, 1904 - cw / 2);
+            g.globalAlpha = la;
+            g.strokeStyle = col(on ? 'hi' : 'ink', on ? .9 : .35); g.lineWidth = 3; g.beginPath(); g.moveTo(x, ly + 36); g.lineTo(x, BASE - Hh - D - 8); g.stroke();
+            const sy = ly + (1 - la) * 14; box(lx - cw / 2, sy - 34, cw, 68, 12);
+            if (on) { g.fillStyle = col('hi', 1); g.fill(); text(q.name, lx, sy + 16, 46, 700, col('bg', 1), 'center'); }
+            else { g.fillStyle = PANEL; g.fill(); g.strokeStyle = col('ink', .7); g.lineWidth = 3; g.stroke(); text(q.name, lx, sy + 16, 46, 700, INK, 'center'); }
+            g.globalAlpha = 1;
+          }
+          if (q.note) text(q.note, x, BASE + 54, 34, 700, on ? col('hi', 1) : MUTE, 'center', gap - 8);
         });
       }
     };
